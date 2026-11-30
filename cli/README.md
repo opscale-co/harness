@@ -15,7 +15,19 @@ opscale next
 opscale begin <stage>
 opscale gate <stage>
 opscale graph resolve [--dir=docs/plan] [--stdout]
+opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
 ```
+
+`dataset` manages the human-authored TDD golden dataset (`prepare.json`, invariant
+I4 — never generated):
+- **scaffold** writes `prepare.template.json`, a null-valued skeleton (one scenario
+  per subprocess, the `given` entities + columns and the `when` sequence) for a
+  person to fill.
+- **check** runs the `validate-prepare` references gate plus **coverage as a hard
+  failure**: every subprocess has a scenario and every `BR-NN` is exercised.
+- **sign** records `{hash, author, signedAt}` in `state.json`. It **refuses inside
+  a Claude Code session** (`CLAUDECODE` set) and requires an interactive terminal
+  (`--unattended` for CI). `import` (CSV/XLSX) is a follow-up.
 
 `graph resolve` writes `docs/plan/graph.resolved.json` — a deterministic
 projection of `graph.json` into a flat nodes + typed-edges graph with content

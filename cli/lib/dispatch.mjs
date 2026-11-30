@@ -11,6 +11,7 @@ import {
 } from './state.mjs';
 import { runGate } from './gate.mjs';
 import { resolveGraph, validateResolved } from './resolve.mjs';
+import { scaffoldTemplate, checkDataset, signDataset } from './dataset.mjs';
 
 const DEFAULT_PROTECTED = [
   'src/Models/**', 'app/Models/**',
@@ -259,6 +260,51 @@ function cmdGraph(args) {
   return 0;
 }
 
+function cmdDataset(args) {
+  const { flags, rest } = parseFlags(args);
+  const sub = rest[0];
+  if (sub === 'scaffold') {
+    const planDir = planDirFrom(flags);
+    const tmpl = scaffoldTemplate(planDir);
+    const json = JSON.stringify(tmpl, null, 2) + '\n';
+    if (flags.stdout) { process.stdout.write(json); return 0; }
+    fs.writeFileSync(path.join(planDir, 'prepare.template.json'), json);
+    console.log(`✓ wrote prepare.template.json — ${tmpl.scenarios.length} scenario(s), all values null. A person fills and signs it.`);
+    return 0;
+  }
+  if (sub === 'check') {
+    const planDir = planDirFrom(flags);
+    const root = resolveProjectRoot(rootFrom(flags));
+    const res = checkDataset(planDir, isInitialized(root) ? loadConfig(paths(root)) : {});
+    if (res.referencesOutput?.trim()) console.log(res.referencesOutput.trim());
+    if (res.errors.length) {
+      for (const e of res.errors) console.error(`✗ ${e}`);
+      return 1;
+    }
+    console.log('✓ dataset check passed — references resolve and coverage is complete');
+    return 0;
+  }
+  if (sub === 'sign') {
+    const root = resolveProjectRoot(rootFrom(flags));
+    if (!requireInit(root)) return 1;
+    const p = paths(root);
+    const res = signDataset(p.planDir, root, { unattended: !!flags.unattended, author: flags.author });
+    if (!res.ok) { console.error(`✗ ${res.reason}`); return 1; }
+    const state = loadState(p);
+    state.datasetSignature = res.signature;
+    saveState(p, state);
+    logRun(p, { event: 'dataset-sign', author: res.signature.author });
+    console.log(`✓ dataset signed by ${res.signature.author}`);
+    return 0;
+  }
+  if (sub === 'import') {
+    console.error('opscale dataset import is not implemented yet (CSV/XLSX import — Fase 2 follow-up). Fill prepare.json from prepare.template.json by hand for now.');
+    return 2;
+  }
+  console.error('usage: opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]');
+  return 2;
+}
+
 function printHelp() {
   console.log(`opscale — Opscale harness stage controller
 
@@ -269,6 +315,7 @@ Usage:
   opscale begin <stage>
   opscale gate <stage>
   opscale graph resolve [--dir=docs/plan] [--stdout]
+  opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
 
 A stage opens with \`begin\` (refused if an earlier stage is not sealed), and
 seals with \`gate\` (runs the stage's deterministic validator, then hashes its
@@ -286,6 +333,7 @@ export async function main(argv) {
       case 'begin': return cmdBegin(rest);
       case 'gate': return cmdGate(rest);
       case 'graph': return cmdGraph(rest);
+      case 'dataset': return cmdDataset(rest);
       case undefined:
       case 'help':
       case '-h':
