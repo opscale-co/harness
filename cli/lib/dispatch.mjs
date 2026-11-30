@@ -14,8 +14,9 @@ import { resolveGraph, validateResolved, mergeManifestEdges } from './resolve.mj
 import { scaffoldTemplate, checkDataset, signDataset } from './dataset.mjs';
 import { gatePlanFailures, renderBrief, renderAgents } from './plan.mjs';
 import { loadManifest } from './manifest.mjs';
-import { driftCheck } from './drift.mjs';
+import { driftCheck, driftStaged } from './drift.mjs';
 import { runReview, writeReview } from './review.mjs';
+import { guardDecision, hookResponse, rootForFile, toPosix, installGuardHook } from './guard.mjs';
 import { spawnSync } from 'node:child_process';
 
 const DEFAULT_PROTECTED = [
@@ -78,6 +79,7 @@ function cmdInit(args) {
     stackCommands: {},
   });
   fs.mkdirSync(p.runs, { recursive: true });
+  if (!flags.noHooks) installGuardHook(root); // ring 1: PreToolUse → opscale guard
   logRun(p, { event: 'init', projectType });
   console.log(`Initialized .opscale/ at ${root} (type: ${projectType})`);
   console.log(`Stages: ${order.join(' → ')}`);
@@ -340,12 +342,38 @@ function gatePlanPhase(root) {
   return 0;
 }
 
+function cmdGuard() {
+  // ring 1: read the PreToolUse payload from stdin, emit a deny response when a
+  // protected/rendered/internal path is being written. Fails open on bad input.
+  let payload;
+  try { payload = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { return 0; }
+  const ti = payload.tool_input || payload.toolInput || {};
+  const filePath = ti.file_path || ti.filePath || ti.path;
+  if (!filePath) return 0;
+  const root = rootForFile(filePath);
+  if (!root) return 0;
+  const rel = toPosix(path.relative(root, path.resolve(root, filePath)));
+  const p = paths(root);
+  const state = isInitialized(root) ? loadState(p) : { stages: {} };
+  const cfg = isInitialized(root) ? loadConfig(p) : {};
+  const out = hookResponse(guardDecision(rel, state, cfg.protectedPaths || []));
+  if (out) process.stdout.write(out);
+  return 0;
+}
+
 function cmdDrift(args) {
   const { flags } = parseFlags(args);
   const root = resolveProjectRoot(rootFrom(flags));
   if (!requireInit(root)) return 1;
   const p = paths(root);
   const cfg = loadConfig(p);
+  if (flags.staged) {
+    const errors = driftStaged(root, loadState(p), cfg.protectedPaths || []);
+    logRun(p, { event: 'drift', staged: true, issues: errors.length });
+    if (errors.length) { for (const e of errors) console.error(`✗ ${e}`); return 1; }
+    console.log('✓ no staged drift');
+    return 0;
+  }
   const errors = driftCheck(root, p.planDir, loadManifest(p), cfg.protectedPaths || []);
   logRun(p, { event: 'drift', issues: errors.length });
   if (errors.length) {
@@ -416,8 +444,9 @@ Usage:
   opscale graph resolve [--dir=docs/plan] [--stdout]
   opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
   opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
-  opscale drift
+  opscale drift [--staged]
   opscale review [--json]
+  opscale guard                  (PreToolUse hook entry point; reads JSON on stdin)
 
 A stage opens with \`begin\` (refused if an earlier stage is not sealed), and
 seals with \`gate\` (runs the stage's deterministic validator, then hashes its
@@ -439,6 +468,7 @@ export async function main(argv) {
       case 'drift': return cmdDrift(rest);
       case 'verify': return cmdVerify(rest);
       case 'review': return cmdReview(rest);
+      case 'guard': return cmdGuard();
       case undefined:
       case 'help':
       case '-h':

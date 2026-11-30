@@ -20,7 +20,20 @@ opscale gate plan
 opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
 opscale drift
 opscale review [--json]
+opscale guard                 # PreToolUse hook entry point (reads JSON on stdin)
 ```
+
+**Enforcement — three rings** (`opscale init` installs ring 1):
+- **Ring 1 — `opscale guard`**: a `PreToolUse` hook (matcher `Edit|Write|MultiEdit`,
+  installed into the target `.claude/settings.json`) that **denies** Claude's
+  writes to the human dataset (`prepare.json`), rendered projections (`.mmd`,
+  `.dbml`, `.bpmn`, `.feature`, `graph.*`, `sipoc/*.md`, `BRIEF.md`, `AGENTS.md`),
+  `.opscale/**` / `.claude/hooks/**`, and protected code outside an open Generate
+  stage or an active change — each denial names the command to run instead.
+- **Ring 3 — `opscale drift --staged`**: a pre-commit / CI check that blocks a
+  protected file staged for commit without an active change.
+- Ring 2 (an assert-stage-open guard inside the generators/renderers, for writes
+  via Bash the hook can't see) is the remaining, generator-side piece.
 
 `review` is the Review phase: it **runs** the configured technical checks
 (`reviewChecks` in `config.yml` — e.g. Duster, Larastan strict-rules, Rector

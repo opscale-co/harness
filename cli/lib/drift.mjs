@@ -3,8 +3,10 @@
 // and the configured protected paths, never about a language or framework.
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { resolveGraph } from './resolve.mjs';
 import { hashFile } from './manifest.mjs';
+import { isProtectedPath } from './guard.mjs';
 
 // Nodes the ontology says MUST have an implementation: every entity, and every
 // standalone/first-level Logic operation (its Action).
@@ -33,6 +35,22 @@ function filesUnderProtected(root, globs) {
     }
   }
   return files;
+}
+
+// ring 3: block a commit that stages a protected file without an active change.
+export function driftStaged(root, state, protectedPaths) {
+  const errors = [];
+  const res = spawnSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'],
+    { cwd: root, encoding: 'utf8' });
+  if (res.status !== 0) return errors; // not a git repo / nothing staged
+  const staged = (res.stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  const protectedStaged = staged.filter((f) => isProtectedPath(f, protectedPaths));
+  if (protectedStaged.length && !state.activeChange) {
+    for (const f of protectedStaged) {
+      errors.push(`'${f}' is a protected file staged for commit without an active change — make protected edits inside \`opscale change\``);
+    }
+  }
+  return errors;
 }
 
 export function driftCheck(root, planDir, manifest, protectedPaths) {
