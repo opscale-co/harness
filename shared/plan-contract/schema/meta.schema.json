@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opscale.co/schema/meta.json",
+  "title": "context/<stage>.meta.json",
+  "description": "The 'why' metadata an interactive Plan skill records during its interview: the decisions it took (with alternatives weighed), the assumptions it made, the questions left open, and the sources it drew on. One file per interactive Plan stage (process, dbml, bpmn, sipoc, prepare); graph is non-interactive and has none. Read by `opscale gate plan`.",
+  "type": "object",
+  "required": ["stage", "decisions", "assumptions", "open_questions", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "stage": { "enum": ["process", "dbml", "bpmn", "sipoc", "prepare"] },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "what", "why"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "stable id, e.g. D-DBML-01" },
+          "what": { "type": "string", "description": "the decision taken" },
+          "why": { "type": "string", "description": "the reason it was taken" },
+          "alternatives": { "type": "array", "items": { "type": "string" }, "description": "options weighed and discarded" }
+        }
+      }
+    },
+    "assumptions": { "type": "array", "items": { "type": "string" } },
+    "open_questions": { "type": "array", "items": { "type": "string" } },
+    "sources": { "type": "array", "items": { "type": "string" } }
+  }
+}

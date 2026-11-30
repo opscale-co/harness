@@ -1,0 +1,9 @@
+{
+  "stage": "bpmn",
+  "decisions": [
+    { "id": "D-BPMN-01", "what": "Activation is a Logic (read + update + output), not a bare update", "why": "A status transition must verify the current status first (BR-01), so the CRUDs are inseparable", "alternatives": ["A standalone update CRUD"] }
+  ],
+  "assumptions": [],
+  "open_questions": [],
+  "sources": []
+}

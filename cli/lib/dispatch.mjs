@@ -12,6 +12,7 @@ import {
 import { runGate } from './gate.mjs';
 import { resolveGraph, validateResolved } from './resolve.mjs';
 import { scaffoldTemplate, checkDataset, signDataset } from './dataset.mjs';
+import { gatePlanFailures, renderBrief, renderAgents } from './plan.mjs';
 
 const DEFAULT_PROTECTED = [
   'src/Models/**', 'app/Models/**',
@@ -178,9 +179,14 @@ function cmdBegin(args) {
 function cmdGate(args) {
   const { flags, rest } = parseFlags(args);
   const stage = rest[0];
-  if (!stage) { console.error('usage: opscale gate <stage>'); return 2; }
+  if (!stage) { console.error('usage: opscale gate <stage|plan>'); return 2; }
   const root = resolveProjectRoot(rootFrom(flags));
   if (!requireInit(root)) return 1;
+  if (stage === 'plan') return gatePlanPhase(root);
+  if (stage === 'generate') {
+    console.error('`opscale gate generate` is not wired yet (opscale verify — Fase 3)');
+    return 2;
+  }
   const { p, state } = loadLive(root);
   const order = orderedStages(state.projectType);
   if (!order.includes(stage)) {
@@ -303,6 +309,23 @@ function cmdDataset(args) {
   }
   console.error('usage: opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]');
   return 2;
+}
+
+function gatePlanPhase(root) {
+  const { p, state } = loadLive(root);
+  const failures = gatePlanFailures(p.planDir, state);
+  if (failures.length) {
+    for (const f of failures) console.error(`✗ ${f}`);
+    console.error(`gate plan failed (${failures.length} issue(s)) — the Plan phase is not closed`);
+    logRun(p, { event: 'gate-plan', result: 'fail', issues: failures.length });
+    return 1;
+  }
+  fs.writeFileSync(path.join(p.planDir, 'BRIEF.md'), renderBrief(p.planDir) + '\n');
+  fs.writeFileSync(path.join(p.planDir, 'AGENTS.md'), renderAgents(p.planDir) + '\n');
+  logRun(p, { event: 'gate-plan', result: 'pass' });
+  console.log('✓ gate plan passed — all stages sealed, dataset signed, metadata present.');
+  console.log('  rendered docs/plan/BRIEF.md and docs/plan/AGENTS.md');
+  return 0;
 }
 
 function printHelp() {

@@ -1,0 +1,10 @@
+{
+  "stage": "dbml",
+  "decisions": [
+    { "id": "D-DBML-01", "what": "widget is the aggregate root; widget-line belongs to it", "why": "Lines have no identity outside their widget, so they are a composed child, not a peer entity", "alternatives": ["Model widget-line as an independent entity"] },
+    { "id": "D-DBML-02", "what": "status is a calculated field driven by the activation logic", "why": "The lifecycle status must only move through the activation rule, never by direct edit", "alternatives": ["Plain editable status column"] }
+  ],
+  "assumptions": ["A widget always has at least one line in practice"],
+  "open_questions": ["Should widget code be unique per domain or global?"],
+  "sources": []
+}

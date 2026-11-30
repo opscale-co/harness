@@ -1,0 +1,9 @@
+{
+  "stage": "prepare",
+  "decisions": [
+    { "id": "D-PREP-01", "what": "One scenario: a draft widget with 3 lines activates to active", "why": "The minimal case that exercises the register CRUD and the activation Logic end to end", "alternatives": ["Add a negative scenario for a non-draft widget"] }
+  ],
+  "assumptions": ["Expected status after activation is exactly 'active'"],
+  "open_questions": [],
+  "sources": []
+}

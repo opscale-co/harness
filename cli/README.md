@@ -16,7 +16,18 @@ opscale begin <stage>
 opscale gate <stage>
 opscale graph resolve [--dir=docs/plan] [--stdout]
 opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
+opscale gate plan
 ```
+
+`gate plan` closes the Plan phase: it requires every Plan stage sealed, a valid
+`context/<stage>.meta.json` for each interactive stage (the "why" — decisions /
+assumptions / open questions / sources; schema at
+`shared/plan-contract/schema/meta.schema.json`), the dataset signed and its
+signature current, and full coverage. On success it renders two deterministic
+docs into `docs/plan/`: **`BRIEF.md`** (business-language summary — no stack
+terms) and **`AGENTS.md`** (entry point for any AI: which file answers which
+question, the id spine, and the business-step → Action `identifier()` → SIPOC
+inputs map).
 
 `dataset` manages the human-authored TDD golden dataset (`prepare.json`, invariant
 I4 — never generated):

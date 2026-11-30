@@ -1,0 +1,9 @@
+{
+  "stage": "sipoc",
+  "decisions": [
+    { "id": "D-SIPOC-01", "what": "BR-01 guards activation to draft widgets only", "why": "Activating an already-active or retired widget is meaningless and would corrupt the lifecycle", "alternatives": ["Allow re-activation as a no-op"] }
+  ],
+  "assumptions": [],
+  "open_questions": [],
+  "sources": []
+}

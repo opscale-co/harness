@@ -1,0 +1,9 @@
+{
+  "stage": "process",
+  "decisions": [
+    { "id": "D-PROC-01", "what": "One subprocess 'Widget lifecycle' covering register + activate", "why": "The whole widget flow is a single wait-free segment; splitting it would add ceremony with no temporal boundary", "alternatives": ["Separate 'register' and 'activate' subprocesses"] }
+  ],
+  "assumptions": ["A widget is registered before it is ever activated"],
+  "open_questions": [],
+  "sources": ["Operator walkthrough of the widget desk"]
+}
