@@ -20,7 +20,7 @@ path is not provided or doesn't exist, checks that depend on it are skipped.
 ## Input
 
 You receive:
-- `step` — which step's gate to check: `process`, `dbml`, `bpmn`, `init`, `domain`, `logic`, `ui`, `release`, `showcase`
+- `step` — which step's gate to check: `process`, `dbml`, `bpmn`, `sipoc`, `prepare`, `init`, `domain`, `logic`, `ui`, `release`, `showcase`
 - `plan_dir` — path to `docs/plan/`. Optional — when not provided, plan-dependent checks are skipped
 - `src_dir` — path to `src/` (for implementation steps)
 - `project_dir` — path to project root (for config steps)
@@ -64,6 +64,16 @@ You receive:
 - [ ] A Logic's child operations are `crud` (no `create`), `logic` (ref to another op), or `output`
 - [ ] `events[]` include a `start` and at least one `end`; `gateways[]` branch destinations reference valid operation codes
 - [ ] Every logic `id` is kebab-case and unique (operations reusing an id carry identical shape)
+
+*Requires: plan_dir*
+
+### opscale-prepare Gate
+- [ ] `prepare.json` exists in plan_dir and PASSES `validate-prepare.mjs` (schema-valid; re-renders `prepare.feature` and parses it with `@cucumber/gherkin`)
+- [ ] `scenarios[]` present and non-empty; every scenario has a `subprocess` (`SP-XX` present in `process.json`), a `title`, a `given`, a `when[]`, and a `then` with `intermediate[]` + `expected[]`
+- [ ] Every `when[].op` is a first-level operation code in `bpmn.json`; when a `logic` id is given it matches that op's id
+- [ ] Every `then.intermediate[].producedBy` is a Logic `when`-op of its scenario; every cited `rule` (`BR-NN`) is a business rule of that Logic's SIPOC
+- [ ] Every `given` entity key and every `then.expected[].entity` is an entity `code` in `dbml.json`; every `then.expected[].column` is a column of that entity
+- [ ] `prepare.feature` on disk matches the projection of `prepare.json` (no manual drift); a subprocess with no scenario is a REVIEW warning, not a failure
 
 *Requires: plan_dir*
 

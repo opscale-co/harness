@@ -32,11 +32,12 @@ ROOT_EXCLUDE_DIRS = {"evals"}
 # packages a single folder), so the step lives here. See
 # shared/plan-contract/README.md.
 PLAN_SKILLS = {
-    "opscale-process", "opscale-dbml", "opscale-bpmn", "opscale-sipoc", "opscale-graph",
+    "opscale-process", "opscale-dbml", "opscale-bpmn", "opscale-sipoc", "opscale-prepare", "opscale-graph",
 }
 CONTRACT_DIR = os.path.join(REPO_ROOT, "shared", "plan-contract")
 # node_modules is intentionally NOT excluded when vendoring the contract: the
-# bundled runtime deps (ajv, @dbml/core, bpmn-moddle, bpmn-auto-layout) must
+# bundled runtime deps (ajv, @dbml/core, bpmn-moddle, bpmn-auto-layout,
+# @cucumber/gherkin) must
 # travel with it. Only build junk is dropped.
 CONTRACT_EXCLUDE_DIRS = {".git", "__pycache__", ".pytest_cache"}
 

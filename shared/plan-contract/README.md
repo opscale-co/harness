@@ -1,19 +1,19 @@
 # Plan contract (`shared/plan-contract/`)
 
-The single source of the Plan phase's data contract, shared by the 5 Plan
+The single source of the Plan phase's data contract, shared by the 6 Plan
 skills (`opscale-process`, `opscale-dbml`, `opscale-bpmn`, `opscale-sipoc`,
-`opscale-graph`). It holds:
+`opscale-prepare`, `opscale-graph`). It holds:
 
 - `schema/` — the JSON Schemas each `<skill>.json` source of truth validates against.
 - `lib/skills/<skill>.mjs` — the per-skill entry points (`validate`, `generate`).
 - `lib/validate.mjs`, `lib/build-common-schema.mjs` — shared validation plumbing.
 - `lib/render/<skill>.mjs` — the deterministic renderers that project each JSON SoT
-  to its diagram (`process.mmd`, `dbml.dbml`, `bpmn.bpmn`, `sipoc/<id>.md`, `graph.html`).
+  to its diagram (`process.mmd`, `dbml.dbml`, `bpmn.bpmn`, `sipoc/<id>.md`, `prepare.feature`, `graph.html`).
 - `business-types.md` — the canonical, language-agnostic business-type registry
   (copied into a project's `docs/plan/context/` on first use).
 - `artifact-paths.md` — the canonical `docs/plan/` path registry and per-file formats.
 - `node_modules/` — the bundled runtime deps (`ajv`, `ajv-formats`, `@dbml/core`,
-  `bpmn-moddle`, `bpmn-auto-layout`, …). Committed so the validators/renderers run
+  `bpmn-moddle`, `bpmn-auto-layout`, `@cucumber/gherkin`, …). Committed so the validators/renderers run
   with zero install, in Claude Code or Claude Desktop.
 
 ## How each skill finds the contract
@@ -46,7 +46,7 @@ validators/renderers import `ajv`, `@dbml/core`, `bpmn-moddle` and
 `bpmn-auto-layout` at runtime.
 
 This project's packager, `scripts/package_skill.py`, does this automatically
-for the 5 Plan skills (`PLAN_SKILLS`): after zipping the skill folder it walks
+for the 6 Plan skills (`PLAN_SKILLS`): after zipping the skill folder it walks
 `shared/plan-contract/` and adds every file (node_modules included, build junk
 excluded) under `<name>/plan-contract/`.
 

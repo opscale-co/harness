@@ -2,10 +2,10 @@
 name: spec-consistency-checker
 description: >
   Cross-references the Plan JSON artifacts (process.json, dbml.json, bpmn.json,
-  sipoc.json) against the graph.json manifest to catch cross-artifact seams the
-  per-skill validate-*.mjs gates cannot see — invalid entity references, SIPOC↔BPMN
-  rule mismatches, unresolved graph refs. Spawned after opscale-bpmn (Step 3)
-  completes, before implementation begins. Read-only analysis — never modifies files.
+  sipoc.json, prepare.json) against the graph.json manifest to catch cross-artifact
+  seams the per-skill validate-*.mjs gates cannot see — invalid entity references,
+  SIPOC↔BPMN rule mismatches, golden-dataset ref errors, unresolved graph refs. Spawned
+  after the Plan phase completes, before implementation begins. Read-only analysis — never modifies files.
 tools: Read, Grep, Glob, memory
 model: sonnet
 maxTurns: 12
@@ -36,6 +36,7 @@ You receive:
   - `dbml.json` (from opscale-dbml) — `entities[]` (kebab `code`, `fields[]`, `permissions`), `enums[]`
   - `bpmn.json` (from opscale-bpmn) — `operations` nested map (subprocess code → step code → ordered array of first-level `crud`/`logic`, each `logic` with a `code` and `operations[]`), `gateways[]`, `events[]`
   - `sipoc.json` (from opscale-sipoc, when present) — `sipocs[]`, one per BPMN first-level `logic` op; canonical BR-NN registry
+  - `prepare.json` (from opscale-prepare, when present) — `scenarios[]`, one per subprocess; the TDD golden dataset (`given` inputs, `when` ops, `then.intermediate`/`then.expected` values)
   - `graph.json` — the manifest: a nested hierarchy of `{id, ref}` nodes (`module` → `subprocesses[]` → `steps[]` → `operations[]` → composed `operations[]`); no entity/enum/business-rule nodes, no edges
 
 ## Checks to Perform
@@ -67,6 +68,14 @@ You receive:
 - `bpmn.json` `catch`/`end` events SHOULD correspond to the `endsWith` of the subprocesses (`—` on the final subprocess means a plain end event)
 - Report: misaligned triggers/events
 
+### 6. Golden-Dataset Coherence (prepare ↔ process/bpmn/sipoc/dbml)
+- Every `prepare.json` scenario's `subprocess` MUST be a subprocess `code` in `process.json`
+- Every `when[].op` MUST be a first-level operation `code` in `bpmn.json`; when a `logic` id is present it MUST equal that op's id
+- Every `then.intermediate[].producedBy` MUST be a Logic `when`-op of its scenario; every cited `rule` MUST be a `BR-NN` of that Logic's SIPOC (skip the rule half if `sipoc.json` absent)
+- Every `given` entity key and every `then.expected[].entity` MUST be an entity `code` in `dbml.json`; every `then.expected[].column` MUST be a column of that entity
+- Skip this check with reason if `prepare.json` does not exist yet (opscale-prepare not run)
+- Report: scenarios whose refs don't resolve, intermediate values with no producing op, rules outside the Logic's SIPOC, unknown given/expected entity or column
+
 ## Output Format
 
 ```
@@ -97,6 +106,12 @@ STEP COVERAGE: [PASS | WARNINGS]
 TRIGGER ALIGNMENT: [PASS | WARNINGS]
   [details]
 
+GOLDEN-DATASET COHERENCE: [PASS | FAIL | SKIPPED]
+  Scenarios (prepare.json): [count]
+  Unresolved subprocess/op refs: [list or "none"]
+  Intermediate values with no producing op / bad rule: [list or "none"]
+  Unknown given/expected entity or column: [list or "none"]
+
 ══════════════════════════════════════════════════════
 OVERALL: [PASS | WARNINGS | FAIL]
 BLOCKING ISSUES: [count]
@@ -105,7 +120,7 @@ NON-BLOCKING WARNINGS: [count]
 
 ## Severity Classification
 
-- **FAIL** (blocking): Invalid BPMN entity references, graph nodes whose `ref` does not resolve, `bpmn.json`/`process.json` entries with no graph node
+- **FAIL** (blocking): Invalid BPMN entity references, graph nodes whose `ref` does not resolve, `bpmn.json`/`process.json` entries with no graph node, `prepare.json` scenario refs that resolve to no real subprocess/op/entity/column
 - **WARNING** (non-blocking): Unmatched SIPOCs/logic ids, rule-set mismatches, unmapped steps, trigger/event misalignment
 - **PASS**: All checks satisfied
 

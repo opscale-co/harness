@@ -4,11 +4,11 @@ This folder holds the Plan-phase artifacts for this module. `opscale-init` creat
 
 | # | Skill | Produces (under `docs/plan/`) |
 |---|-------|-------------------------------|
-| 1 | `opscale-map` | `context/system.map.md` |
-| 2 | `opscale-process` | `process.mmd` + `process.json` (+ `context/names.md`) |
-| 3 | `opscale-dbml` | `dbml.dbml` + `dbml.json` + `context/external-refs.md` |
-| 4 | `opscale-bpmn` | `bpmn.bpmn` + `bpmn.json` |
-| 5 | `opscale-sipoc` | `sipoc/{kebab-id}.md` (one per Logic) + `sipoc.json` |
+| 1 | `opscale-process` | `process.mmd` + `process.json` (+ `context/names.md`) |
+| 2 | `opscale-dbml` | `dbml.dbml` + `dbml.json` + `context/external-refs.md` |
+| 3 | `opscale-bpmn` | `bpmn.bpmn` + `bpmn.json` |
+| 4 | `opscale-sipoc` | `sipoc/{kebab-id}.md` (one per Logic) + `sipoc.json` |
+| 5 | `opscale-prepare` | `prepare.json` + `prepare.feature` |
 | 6 | `opscale-graph` | `graph.json` + `graph.html` (Plan closer) |
 
 `context/business-types.md` — canonical, language-agnostic business-type registry, seeded by `opscale-init`; extend it per project.

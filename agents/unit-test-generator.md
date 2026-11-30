@@ -29,6 +29,7 @@ You receive:
 - `related_paths` — paths to related files (enum file for a model that casts it, migration for a model, contracts for cross-subdomain relations)
 - `package_namespace` — PHP namespace
 - `output_dir` — target directory (e.g. `tests/Unit/`)
+- `prepare_scenarios` — OPTIONAL. The `docs/plan/prepare.json` scenarios whose `given` or `then.expected` touch THIS component's entity. Each carries concrete input values and the expected persisted value(s) for an `entity.column`. When provided (model/schema components only), add the golden-dataset coherence test below; when absent, nothing changes.
 
 ## Philosophy — behavior over existence
 
@@ -244,6 +245,24 @@ describe('{ModelName} Model', function () {
 });
 ```
 
+#### Golden dataset — the domain's coherence anchor (when `prepare_scenarios` touch this model)
+
+The domain layer **stores** results but does not compute them, so a domain test proves the entity can faithfully hold the golden ground truth that the logic layer will later produce. For each scenario whose `given`/`then.expected` names this model's entity, add one test that creates the record with the scenario's input values **and the intermediate/expected values as literals** (domain can't compute them — this is the point), then asserts the `expected` column holds that exact value after a round-trip and that `validate()` accepts the golden row:
+
+```php
+it('persists the golden-dataset result for {subprocess} ({scenario title})', function () {
+    $m = {ModelName}::factory()->create([
+        // given + then.intermediate/then.expected values, as literals
+        '{column}' => '230.00',          // then.expected[].value for this entity.column
+    ]);
+
+    expect($m->fresh()->{column})->toBe('230.00');                     // stored faithfully (cast-safe)
+    expect(fn () => $m->validate())->not->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+```
+
+These are the identical literals the logic Feature test asserts the Action **computes** and the UI Browser test reads off the screen — asserting them here anchors the three layers to one ground truth. Keep all the behavior tests above; this is additive.
+
 ### Repository Tests (`tests/Unit/Repositories/{ModelName}RepositoryTest.php`)
 
 One positive **and** one negative per method — scopes include what qualifies and
@@ -367,6 +386,7 @@ silently.
 6. Model validation calls `$model->validate()` EXPLICITLY (no reliance on `save()`), with a missing-required negative and a business-type-rule negative.
 7. Relations are resolved with connected data; cross-subdomain relations use `bindFakeContracts()`.
 8. Repository tests cover every scope/helper (include + exclude) and the transition guard (or prove no-guard updates are free).
+9. When `prepare_scenarios` touch this model, add the golden-dataset coherence test: create the record with the scenario's input + intermediate/expected literals and assert the `expected` `entity.column` round-trips to that exact value (the same ground truth the logic and UI layers assert).
 
 ## Output
 

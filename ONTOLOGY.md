@@ -54,8 +54,8 @@ For each module, `opscale-graph` closes the Plan phase by building this whole hi
 
 | Level | Definition | Canonical artifact | Written by |
 |---|---|---|---|
-| **Software** | The app; a portfolio of domains | header of `docs/plan/context/system.map.md` (name + purpose); constitution in repo projects | `opscale-map` (`opscale-init` for the constitution) |
-| **Domain** | A business line; groups modules; the level management navigates | `docs/plan/context/system.map.md` | `opscale-map` |
+| **Software** | The app; a portfolio of domains | `process.json` `module` block (`software`); constitution in repo projects | `opscale-process` (`opscale-init` for the constitution) |
+| **Domain** | A business line; groups modules; the level management navigates | `process.json` `module` block (`domain`) | `opscale-process` |
 | **Subdomain** | One business process = one module = one `docs/plan/` folder = one table prefix (`MODULE_PREFIX`). "Subdomain" and "module" are synonyms everywhere | `docs/plan/` (one per module repo) | `opscale-init` (or the first Plan skill to run) |
 | **Subprocess** | A wait-bounded segment of the module's flow. In the BPMN it is modeled as an **expandable `<bpmn:subProcess>` container** (one per subprocess) that can be collapsed/expanded in bpmn.io; the segment is bounded by its closing `intermediateCatchEvent`. The grouping is both structural (the container) and recorded in each operation's metadata. Becomes one browser test, one showcase walk | `docs/plan/process.json`; `docs/plan/bpmn.json` + rendered `docs/plan/bpmn.bpmn` | `opscale-process`, `opscale-bpmn` |
 | **Step (business step)** | A broad business activity in the user's language — the last level a stakeholder narrates. Carries no type marker. Has a ≤25-char title + a description, and decomposes into 1..N operations | `docs/plan/process.json` (steps per subprocess) | `opscale-process` |
@@ -100,11 +100,11 @@ dbml.dbml table Note ("invoice-item — …")  →  generated Model class (@enti
     contracts: @entity ref:{slug})
 ```
 
-Grep the kebab id and the whole chain comes back. `names.md` is input only — it carries no ids; when reconciliation renames an entity away from its `names.md` canonical, the table Note closes with ` (spec: {original canonical})` so the spec→final mapping survives in the artifact. `opscale-graph` assembles the chain as the entity-lineage metadata of `graph.json` (the Generate manifest, never hand-edited). For cross-module references, ownership lives in `docs/plan/context/system.map.md`.
+Grep the kebab id and the whole chain comes back. `names.md` is input only — it carries no ids; when reconciliation renames an entity away from its `names.md` canonical, the table Note closes with ` (spec: {original canonical})` so the spec→final mapping survives in the artifact. `opscale-graph` assembles the chain as the entity-lineage metadata of `graph.json` (the Generate manifest, never hand-edited). Cross-module references are declared in `docs/plan/context/external-refs.md` (the owning `module.entity` recorded alongside each contract slug).
 
 ## The id standard
 
-Ids exist for exactly six ontology levels (see `artifact-paths.md` for the full table): domain `{xxx}` and subdomain `{xxx/yyy}` (project slugs, opscale-map), subprocess `SP-XX` and step `SP-XX-YY` (opscale-process, local numbering), entity `{kebab}` (opscale-dbml, final entities), operation `SP-XX-YY-[C|L]ZZ` (standalone crud/logic) with nested `…-[C|L|O]AA` for the CRUDs, Logic references, and Outputs composed inside a Logic (opscale-bpmn, the `code`; a composed `L` member is always a reference to an Action defined elsewhere in the flow — never a new unit). In `bpmn.json` the operations are a nested map whose subprocess (`SP-XX`) and step (`SP-XX-YY`) keys reference `process.json` rather than reproducing its subprocesses/steps. Logic operations also keep their kebab `logic.id` (the Action slug); `BR-NN` is the rule registry, not an ontology level.
+Ids exist for exactly six ontology levels (see `artifact-paths.md` for the full table): domain `{xxx}` and subdomain `{xxx/yyy}` (project slugs, from `process.json`'s `module` block — opscale-process), subprocess `SP-XX` and step `SP-XX-YY` (opscale-process, local numbering), entity `{kebab}` (opscale-dbml, final entities), operation `SP-XX-YY-[C|L]ZZ` (standalone crud/logic) with nested `…-[C|L|O]AA` for the CRUDs, Logic references, and Outputs composed inside a Logic (opscale-bpmn, the `code`; a composed `L` member is always a reference to an Action defined elsewhere in the flow — never a new unit). In `bpmn.json` the operations are a nested map whose subprocess (`SP-XX`) and step (`SP-XX-YY`) keys reference `process.json` rather than reproducing its subprocesses/steps. Logic operations also keep their kebab `logic.id` (the Action slug); `BR-NN` is the rule registry, not an ontology level.
 
 ## Rules that keep the ontology coherent
 

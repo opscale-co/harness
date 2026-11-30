@@ -23,7 +23,7 @@ The constitution is the single most important file in the project. Every subsequ
 
 Init also creates the **Plan intake folder** `docs/plan/` (with its manifest `README.md` and `context/`): the flat, exportable home of every Plan-phase artifact — written directly by the Plan skills in Claude Code, or dropped in from a Claude Desktop planning session. Layout: `shared/plan-contract/artifact-paths.md`.
 
-**Init is NOT a prerequisite of the Plan phase.** The Plan skills (`opscale-map`, `opscale-process`, `opscale-dbml`, `opscale-bpmn`, `opscale-sipoc`, `opscale-graph`) create and populate `docs/plan/` on their own, in Claude Code or Claude Desktop, with or without a repo — a Desktop session may well be running on a repo folder and write there directly. Init IS the mandatory first step of **Generate** and everything after it (Review / Presentation) — the whole Laravel side. When init runs on a project whose `docs/plan/` already has Plan artifacts, that is the normal flow, not an anomaly — Phase 6b below adopts them as-is.
+**Init is NOT a prerequisite of the Plan phase.** The Plan skills (`opscale-process`, `opscale-dbml`, `opscale-bpmn`, `opscale-sipoc`, `opscale-prepare`, `opscale-graph`) create and populate `docs/plan/` on their own, in Claude Code or Claude Desktop, with or without a repo — a Desktop session may well be running on a repo folder and write there directly. Init IS the mandatory first step of **Generate** and everything after it (Review / Presentation) — the whole Laravel side. When init runs on a project whose `docs/plan/` already has Plan artifacts, that is the normal flow, not an anomaly — Phase 6b below adopts them as-is.
 
 ### Prerequisites — project context (MUST be a Laravel/PHP project)
 
@@ -354,11 +354,11 @@ cp references/plan-readme.md docs/plan/README.md   # skip if it already exists
 
 | # | Skill | Produces (under `docs/plan/`) |
 |---|-------|-------------------------------|
-| 1 | `opscale-map` | `context/system.map.md` |
-| 2 | `opscale-process` | `process.mmd` + `process.json` (+ `context/names.md`) |
-| 3 | `opscale-dbml` | `dbml.dbml` + `dbml.json` + `context/external-refs.md` |
-| 4 | `opscale-bpmn` | `bpmn.bpmn` + `bpmn.json` |
-| 5 | `opscale-sipoc` | `sipoc/{kebab-id}.md` (one per Logic) + `sipoc.json` |
+| 1 | `opscale-process` | `process.mmd` + `process.json` (+ `context/names.md`) |
+| 2 | `opscale-dbml` | `dbml.dbml` + `dbml.json` + `context/external-refs.md` |
+| 3 | `opscale-bpmn` | `bpmn.bpmn` + `bpmn.json` |
+| 4 | `opscale-sipoc` | `sipoc/{kebab-id}.md` (one per Logic) + `sipoc.json` |
+| 5 | `opscale-prepare` | `prepare.json` + `prepare.feature` |
 | 6 | `opscale-graph` | `graph.json` + `graph.html` (Plan closer) |
 
 Do not pre-create `sipoc/` or empty artifact files — the Plan skills create them when they run.
@@ -367,14 +367,14 @@ Do not pre-create `sipoc/` or empty artifact files — the Plan skills create th
 
 ```
 Plan intake — docs/plan/ already contains artifacts:
-  [x] opscale-map      — context/system.map.md
   [x] opscale-process  — context/names.md + process.json
   [ ] opscale-dbml     — missing
   [ ] opscale-bpmn     — missing
   [ ] opscale-sipoc    — missing
-  [ ] opscale-graph — missing
+  [ ] opscale-prepare  — missing
+  [ ] opscale-graph    — missing
 
-Plan steps 1–2 satisfied. Resume the pipeline at opscale-dbml.
+Plan step 1 satisfied. Resume the pipeline at opscale-dbml.
 ```
 
 Never overwrite files already present in `docs/plan/` — they are the source the rest of the pipeline reads.
@@ -410,7 +410,6 @@ Explain to the user how the Opscale skill sequence maps to spec-kit's workflow:
 OPSCALE SKILL           → ARTIFACT
 ─────────────────────────────────────────────────────────────────────────
 # Plan phase — no init required; writes flat, exportable docs/plan/
-opscale-map             → docs/plan/context/system.map.md (app-level; re-run before each new module)
 opscale-process         → docs/plan/process.mmd + process.json (+ context/names.md)
 opscale-dbml            → docs/plan/dbml.dbml (+ dbml.json, context/external-refs.md)
 opscale-bpmn            → docs/plan/bpmn.bpmn (+ bpmn.json)

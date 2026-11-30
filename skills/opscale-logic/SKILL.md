@@ -440,6 +440,8 @@ If a `sipocs[]` object is missing from `docs/plan/sipoc.json` for any Action in 
 
 Every Action generated in Phase 3 ships its own Feature test. This is the layer that used to live in `opscale-test`; it now runs here so an Action and its proof land together. Spawn the `feature-test-generator` agent (it exists) in parallel — **one instance per Logic/Action** — writing `tests/Feature/{ActionName}Test.php`.
 
+If `docs/plan/prepare.json` exists, also pass each agent its `prepare_scenario` — the scenario whose `when[]` includes that Action's Logic op (if any). The agent's positive case then seeds the scenario's `given` and asserts the Action **computes** the scenario's `then.intermediate`/`then.expected` values — the logic half of the cross-layer coherence check (the same literals the domain and UI tests assert). Omit the input when there is no matching scenario; the four canonical cases are unchanged.
+
 **Each Feature test MUST explicitly cover the four cases.** For an Action, they mean:
 
 | Case | Meaning for an Action | Shape of the test |

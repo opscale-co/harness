@@ -59,7 +59,7 @@ Semantic rules the schema can't express (checked by the validator): fields order
 | 1 | `opscale-process` ran for this module (`docs/plan/process.json` present, passed) | Stop. Run `/opscale-process` first. |
 | 2 | Name normalization `docs/plan/context/names.md` exists | Return to `/opscale-process` to complete it. |
 
-Optional but recommended: `docs/plan/context/system.map.md` (from `opscale-map`) — the catalog of sibling modules to resolve external references against. Step 2 of Plan: run **after** `opscale-process`, **before** `opscale-bpmn`.
+Cross-module references are resolved interactively (Phase 5): you name the owning `module.entity` of each external entity, recorded in `context/external-refs.md`. Step 2 of Plan: run **after** `opscale-process`, **before** `opscale-bpmn`.
 
 ### Modes
 
@@ -72,7 +72,7 @@ The agent-run validation gate (Phase 9) is mandatory in both.
 
 One hard rule: **nothing is generated until every piece is confirmed, and nothing advances past a phase whose gate has not passed.** The heavy, non-interactive work is delegated to sub-agents; only the interview stays in the main conversation:
 
-- **Phase 0 — Load context (agent).** Read `docs/plan/` + `context/names.md` + `context/system.map.md`, return a compact summary.
+- **Phase 0 — Load context (agent).** Read `docs/plan/` + `context/names.md` (+ `process.json`'s `module` block), return a compact summary.
 - **Phases 1–7 — Interview (main conversation, one item at a time).** Each phase ends in an explicit **"Wait for user approval before continuing."** Attributes and permissions are confirmed **one entity at a time** — never dump the whole model at once.
 - **Phase 8 — Generate (agent).** Author `dbml.json` and run `render-dbml.mjs` to project `dbml.dbml`.
 - **Phase 9 — Validate (agent).** Run `validate-dbml.mjs`. A failed gate is fixed and re-run, never silently patched.
@@ -122,7 +122,7 @@ docs/plan/
 
 ### Phase 0 — Load context (agent)
 
-Spawn the context-loader agent. It returns a compact summary of any existing `docs/plan/` artifacts, `context/names.md`, and `context/system.map.md` (software/domain/module names + sibling modules for external refs). If `system.map.md` is missing, warn and recommend `/opscale-map`, but continue.
+Spawn the context-loader agent. It returns a compact summary of any existing `docs/plan/` artifacts and `context/names.md`; the software/domain/module names come from `process.json`'s `module` block. Sibling modules referenced as external entities are named by the user in Phase 5.
 
 ### Phase 1 — Prefix and modeling standard (authorization gate)
 
@@ -138,7 +138,7 @@ Read the `names.md` proposal (input only). Reconcile each canonical against the 
 
 ### Phase 3 — Identify external references (virtual models)
 
-Surface every entity this module **references but does not own** (lives in another module/package/system — `User`, `Agency`, `Country`, …). If `context/system.map.md` exists, point each at a real sibling module; otherwise ask to run `/opscale-map`. For each: a canonical name, a **contract slug** (kebab plural — becomes the `externalRef` token), and the owning `module.entity` (documentation only). Confirmed slugs govern Phase 6 (any field pointing at one uses `externalRef` + the role-based column name) and the `context/external-refs.md` index.
+Surface every entity this module **references but does not own** (lives in another module/package/system — `User`, `Agency`, `Country`, …). Ask the user to name the owning `module.entity` of each. For each: a canonical name, a **contract slug** (kebab plural — becomes the `externalRef` token), and the owning `module.entity` (documentation only). Confirmed slugs govern Phase 6 (any field pointing at one uses `externalRef` + the role-based column name) and the `context/external-refs.md` index.
 
 **Wait for user approval before continuing.**
 

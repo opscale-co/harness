@@ -17,9 +17,10 @@ Each Plan skill produces **a schema-validated JSON source of truth plus a determ
 | opscale-dbml | `dbml.json` | `dbml.dbml` (ER diagram, raw DBML) |
 | opscale-bpmn | `bpmn.json` | `bpmn.bpmn` (BPMN 2.0 XML) |
 | opscale-sipoc | `sipoc.json` | `sipoc/{kebab-id}.md` (one file per Logic) |
+| opscale-prepare | `prepare.json` | `prepare.feature` (Gherkin — one Scenario per subprocess) |
 | opscale-graph | `graph.json` | `graph.html` (interactive, self-contained card tree) |
 
-Anything else a skill needs to persist is **support for generation** and goes under `context/`. The only exception is `opscale-map`, whose output is itself app-level context (`context/system.map.md`).
+Anything else a skill needs to persist is **support for generation** and goes under `context/`.
 
 ## The ontology id standard
 
@@ -27,8 +28,8 @@ Ids exist for exactly six ontology levels — nothing else carries an id:
 
 | Level | Id | Assigned by | Lives in |
 |---|---|---|---|
-| Domain | `{domain-slug}` (kebab project slug, e.g. `finance`) | opscale-map | `context/system.map.md` domain headings |
-| Subdomain (module) | `{domain-slug}/{module-slug}` (e.g. `finance/billing`) | opscale-map | `context/system.map.md` module rows; `process.json` `module` block (the SINGLE source), shown in `graph.html`'s header (derived from `process.json`) |
+| Domain | `{domain-slug}` (kebab project slug, e.g. `finance`) | opscale-process | `process.json` `module` block (`domain`) |
+| Subdomain (module) | `{domain-slug}/{module-slug}` (e.g. `finance/billing`) | opscale-process | `process.json` `module` block (the SINGLE source), shown in `graph.html`'s header (derived from `process.json`) |
 | Subprocess | `SP-XX` (sequential, two digits) | opscale-process | `process.json` subprocess blocks; `bpmn.json` sections; tree labels |
 | Business step | `SP-XX-YY` (YY = local step number, restarts per subprocess) | opscale-process | `process.json` steps (≤25-char title + description); tree labels |
 | Entity | kebab-case of the final entity (= table name with dashes, e.g. `invoice-item`) | opscale-dbml (on the FINAL, reconciled entities) | `dbml.json` entity `code`; rendered `dbml.dbml` Table Note opening; `@entity` docblocks; `graph.json` entity lineage |
@@ -44,9 +45,7 @@ One module per `docs/plan/`. Multi-module apps keep one `docs/plan/` per module 
 docs/plan/
 ├── README.md              # manifest written by opscale-init: which skill produces
 │                          #   which file, in which order
-├── context/               # generation support: app-level views + module-wide registries
-│   ├── system.map.md      # ALL domains → ALL subdomains (modules) → cross-module refs
-│   │                      #   (opscale-map); header carries the software name + purpose
+├── context/               # generation support: module-wide registries
 │   ├── names.md           # name normalization table: canonical ← aliases (no ids — input for dbml)
 │   ├── business-types.md  # canonical language-agnostic business-type registry
 │   └── external-refs.md   # virtual references to entities owned by other modules (opscale-dbml)
@@ -61,6 +60,9 @@ docs/plan/
 ├── sipoc.json             # opscale-sipoc — SoT: one SIPOC per first-level logic operation
 ├── sipoc/
 │   └── {kebab-id}.md      # rendered SIPOC per Logic; the set defines the module's BR-NN registry
+├── prepare.json           # opscale-prepare — SoT: TDD golden dataset (one scenario per subprocess:
+│                          #   given input → then intermediate (calculated) → then expected output values)
+├── prepare.feature        # rendered Gherkin projection (one Scenario per subprocess), re-parseable by @cucumber/gherkin
 ├── graph.json             # opscale-graph — SoT: traceability graph (nested {id, ref} hierarchy), Plan closer
 └── graph.html             # rendered interactive, self-contained card tree of the whole hierarchy
 ```
@@ -71,11 +73,11 @@ There is no `logs/` folder: every file above is canonical, exportable, and safe 
 
 | Skill            | Final artifacts (under `docs/plan/`)                            |
 |------------------|-----------------------------------------------------------------|
-| opscale-map      | `context/system.map.md`                                         |
 | opscale-process  | `process.json` + `process.mmd` (+ `context/names.md`)           |
 | opscale-dbml     | `dbml.json` + `dbml.dbml` (+ `context/external-refs.md`)        |
 | opscale-bpmn     | `bpmn.json` + `bpmn.bpmn`                                       |
 | opscale-sipoc    | `sipoc.json` + `sipoc/{kebab-id}.md` (one per Logic)            |
+| opscale-prepare  | `prepare.json` + `prepare.feature`                             |
 | opscale-graph    | `graph.json` + `graph.html`                                     |
 
 ## Spec-kit boundary
@@ -90,7 +92,6 @@ The Plan phase itself never requires `.specify/`: it can run in a repo before in
 
 ## Final-artifact format
 
-- `context/system.map.md` — the system map: software name + purpose header, then **every** business line (domain, heading `### {Name} ({domain-slug})`) with **every** module (subdomain, Id column `{domain-slug}/{module-slug}`) — exhaustive, including not-yet-planned modules — plus the cross-module reference table. Written by `opscale-map`, consulted by `opscale-dbml` when resolving external refs and by `opscale-graph` for the top hierarchy levels and their project ids.
 - `context/names.md` — title line (`# Names — {Module}`) + the normalization table (`| Canónico | ← alias |`, ≥2 data rows, **no id column**). Input for the dbml reconciliation: the final entities (and their kebab ids) emerge there. Written by `opscale-process`.
 - `context/business-types.md` — **canonical, language-agnostic registry** of business data types (slug → meaning, storage, validation semantics, UI intent). Copied from the shared contract on first use, extensible per project. Consumed by `opscale-dbml` (the slug IS the column type) and `opscale-sipoc` (input/output typing). Plan artifacts reference slugs only.
 - `context/external-refs.md` — fenced `external-refs` block (`slug: col_a, col_b`) listing the virtual entities this module references from other modules. Read by the Generate phase to wire cross-module references.
@@ -102,6 +103,8 @@ The Plan phase itself never requires `.specify/`: it can run in a repo before in
 - `bpmn.bpmn` — rendered **raw BPMN 2.0 XML**, no markdown wrapper. Loadable in Camunda Modeler / bpmn.io. Self-contained: each subprocess is an **expandable `<bpmn:subProcess>` container** bounded by its closing `intermediateCatchEvent`; the `<bpmn:process>`-level `<bpmn:documentation>` carries `{"module","standard"}`; every task's `<bpmn:documentation>` carries its operation JSON. There are no `sendTask` nodes: Outputs live inside their Logic.
 - `sipoc.json` — the SoT SIPOC set: one entry per first-level logic operation (BPMN `businessRuleTask`), keyed by `logic.id` (kebab-case) — the **only** link to BPMN (operation/subprocess/step are derived by matching the id, not stored). The set is the module's **canonical BR-NN registry**: every business rule is defined in exactly one SIPOC, with module-unique numbering. Each `process[].operation` **references a composed op `code`** from the matching Logic's `operations` array (the validator fails any process op the Logic does not compose), never re-elaborated. Suppliers/customers/input-`source`/output-`consumer` are plain-text actor labels (`User`/`System`/`All callers`, no emoji). Carries **no `module` block** — only `process.json` carries module.
 - `sipoc/{kebab-id}.md` — rendered SIPOC document per Logic, filename is the `logic.id`. Each file is the self-contained SIPOC diagram of its Logic.
+- `prepare.json` — the SoT **TDD golden dataset** authored by `opscale-prepare`: a `scenarios[]` array, one scenario per subprocess, each with `given` (input values keyed by dbml entity code), `when` (the ordered crud+logic operation codes that reproduce the flow, referencing `bpmn.json`), and `then` = `intermediate` (calculated values, each `producedBy` a Logic `when`-op and citing the governing `BR-NN`) + `expected` (the final persisted values, each keyed to a dbml `entity`+`column`). Every reference resolves against the sibling `process/bpmn/sipoc/dbml.json` — a dangling ref fails the gate. It is **not** a `graph.json` node; like the entity registry it is a sibling detail artifact the Generate phase's three test generators read directly to verify the same flow at domain/logic/UI with identical data. Carries no `module` block — the Feature title is derived from `process.json`.
+- `prepare.feature` — rendered **Gherkin** (BDD): one `Feature` for the module (title = subdomain), one `Scenario` per subprocess with `Given` (the inputs, scalars as `{field,value}` tables, collections as their own data tables), `When` (the crud+logic ops), and `Then` (the `intermediate` then `expected` assertions). Self-contained and loadable in any BDD tool; re-parsed with `@cucumber/gherkin` by the validator (a parse throw is a hard FAIL). Never hand-edited — a deterministic projection of `prepare.json`.
 - `graph.json` — the SoT traceability graph built by `opscale-graph` from the four Plan JSONs above: a **nested hierarchy** of lightweight `{id, ref}` nodes (`module` → `subprocesses[]` → `steps[]` → `operations[]` → composed `operations[]`) for the whole hierarchy (Software → Domain → Module → Subprocess → Step → Operation, each Logic expanded into its composed CRUDs/logic-refs/Outputs). Every element carries its ontology id plus a JSON Pointer `ref` into the phase that owns it; nothing is duplicated. It is **island-free** in the sense that *every `ref` resolves to something real* (a dangling pointer fails the gate). There are **no `entity`/`enum`/`business-rule` nodes** and no edges — entities/enums are enumerated from `dbml.json` directly. Carries **no `module` data** — `module` is a `ref` into the sibling `process.json` (the single source). **It is the Generate phase's build manifest**: `opscale-init`/`opscale-domain`/`opscale-logic`/`opscale-ui` read it as the hierarchy of what to generate (Actions from its logic operations; entities/enums from `dbml.json`) and drill into `dbml.dbml` / `bpmn.bpmn` / `sipoc/` for per-node detail. No Plan skill reads it; it is never hand-edited — a wrong node is fixed by re-running the owning Plan skill.
 - `graph.html` — the deterministic, **self-contained** HTML projection (inline CSS + JS, no network/CDN/external references): a collapsed-first, interactive card tree of the hierarchy. All card content is inlined at render time by dereferencing each node's `ref` — drill into an **entity card** (name, description, fields/types from `dbml.json`) on a CRUD op and a **SIPOC/logic card** (from `sipoc.json`) on a Logic op; module/subprocess/step/operation titles come from `process.json`/`bpmn.json`.
 
@@ -116,5 +119,5 @@ These legacy paths are no longer written or read by any skill:
 - `domain.dbml` → `dbml.dbml`; `logic.bpmn` / `process.bpmn` → `bpmn.bpmn`; `actions/{kebab-id}.md` → `sipoc/{kebab-id}.md`.
 - `operations.md`, `subprocesses/{kebab-name}.txt` — folded into `bpmn.json` / `bpmn.bpmn`.
 - `E-NN` entity ids (and the `ID` column of `names.md`), `naming.md` — replaced by the kebab-case entity id assigned by `opscale-dbml` on the final entities.
-- `process.md`, `context/domain-map.md` → `context/names.md` + `process.json`, `context/system.map.md`.
+- `process.md`, `context/domain-map.md`, `context/system.map.md` → `context/names.md` + `process.json` (`module` block).
 - `.specify/specs/{NNN}-{module}/final/` and `logs/` — replaced by the flat `docs/plan/` layout; phase logs eliminated.

@@ -24,8 +24,8 @@ and return a SHORT structured summary — never dump whole files.
 
 | skill | read (if present) |
 |---|---|
-| process | `context/system.map.md` (software/domain/module names) |
-| dbml | `process.json`, `context/names.md`, `context/system.map.md`, `context/external-refs.md` |
+| process | — (process authors the `module` block itself; just summarize any existing `docs/plan/`) |
+| dbml | `process.json`, `context/names.md`, `context/external-refs.md` |
 | bpmn | `process.json`, `dbml.json` (entities + enums) |
 | sipoc | `bpmn.json` (logic operations + their composed arrays), `dbml.json` (field types) |
 | graph | `process.json`, `dbml.json`, `bpmn.json`, `sipoc.json` |

@@ -44,7 +44,7 @@ Model a **whole module** as one connected flow — subprocesses bounded by waits
 
 ### Prerequisites
 
-None hard. Create `docs/plan/` if missing. If `docs/plan/context/system.map.md` is absent, warn (don't block): `opscale-graph` — the Plan closer — hard-requires it, so recommend running `/opscale-map` first.
+None hard — `opscale-process` is the first step of the Plan phase. Create `docs/plan/` if missing. This skill establishes the `module` block (software / domain / subdomain) in `process.json` — the single source the rest of the plan derives it from; ask the user for these names if they are not already clear from the narrative.
 
 ### Modes
 
@@ -57,7 +57,7 @@ The agent-run validation gate is mandatory in both.
 
 This skill enforces one hard rule: **nothing is generated until every piece is confirmed, and nothing advances past a phase whose gate has not passed.** In practice the model tends to run all phases at once — this structure prevents that by delegating the heavy, non-interactive work to sub-agents and keeping only the interview in the main conversation:
 
-- **Phase 0 — Load context (agent).** Spawn `plan-context-loader` to read `docs/plan/` (if any) and `context/system.map.md`, returning a compact summary. Keeps large files out of the main context.
+- **Phase 0 — Load context (agent).** Spawn `plan-context-loader` to read `docs/plan/` (if any), returning a compact summary. Keeps large files out of the main context.
 - **Phases 1–5 — Interview (main conversation, one item at a time).** Elicit the flow piece by piece. Each phase ends in an explicit **"Wait for user approval before continuing."** Subprocesses and their steps are confirmed **one subprocess at a time** — never dump the whole flow at once.
 - **Phase 6 — Generate (agent).** Spawn `plan-generator` (skill: `process`) with the confirmed structure; it writes `process.json` and runs `render-process.mjs` to project `process.mmd`.
 - **Phase 7 — Validate (agent).** Spawn `plan-validator` (skill: `process`); it runs `validate-process.mjs`. A failed gate is fixed and re-run, never silently patched. The skill does not close until it passes.
@@ -100,7 +100,7 @@ The common business-process taxonomy lives in `references/process-taxonomy.md` �
 
 ### Phase 0 — Load context (agent)
 
-Spawn the `plan-context-loader` agent for this skill. It returns a compact summary of any existing `docs/plan/` artifacts and `context/system.map.md` (software/domain/module names). If `system.map.md` is missing, warn the user and recommend `/opscale-map`, but continue.
+Spawn the `plan-context-loader` agent for this skill. It returns a compact summary of any existing `docs/plan/` artifacts. This skill authors the `module` block (software / domain / subdomain) itself — confirm those names with the user when they are not obvious from the narrative.
 
 ### Phase 1 — Narrative intake and name normalization
 

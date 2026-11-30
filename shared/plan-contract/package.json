@@ -5,10 +5,12 @@
   "type": "module",
   "description": "Shared Plan-phase contract: JSON schemas, business-type registry, validation + render tooling. Vendored into each skill bundle at package time.",
   "dependencies": {
+    "@cucumber/gherkin": "^42.0.1",
+    "@cucumber/messages": "^34.2.1",
+    "@dbml/core": "^3.9.5",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
-    "@dbml/core": "^3.9.5",
-    "bpmn-moddle": "^9.0.1",
-    "bpmn-auto-layout": "^0.4.0"
+    "bpmn-auto-layout": "^0.4.0",
+    "bpmn-moddle": "^9.0.1"
   }
 }

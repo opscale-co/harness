@@ -32,6 +32,7 @@ You receive:
 - `transitions_expected` — the status each Action moves the entity to (for the assertions)
 - `package_namespace` — PHP namespace
 - `output_dir` — target directory: `tests/Browser/`
+- `prepare_scenario` — OPTIONAL. The `docs/plan/prepare.json` scenario for THIS subprocess (scenarios are keyed by subprocess, so it is a 1:1 match). Carries `given` (the exact form inputs to type), the `when[]` ops to run, and `then.expected` (the final values that must be **visible** in the UI and persisted). When provided, the happy path uses it; when absent, nothing changes.
 
 ## Execute the subprocess — do not visualize it
 
@@ -57,6 +58,16 @@ proves nothing ran. Every method must:
 5. **Assert the DB post-condition** with `->fresh()` after the flow. This is required — the Browser suite now proves the state actually changed, not just that a toast appeared.
 6. **No manual `->pause()`** — pause is centralized in `submitForm()`.
 7. **Use seeded data / the create path** — records the flow reads must exist. Parent/reference records that can't be set through a native Select are seeded via `workbench/database/seeders/DatabaseSeeder`.
+
+## Golden dataset — the UI's coherence proof (when `prepare_scenario` is provided)
+
+The UI layer is where incoherence usually hides: a value is seeded or computed but **never surfaced on screen**. When a scenario covers this subprocess, the happy-path method must close that gap:
+
+1. **Type the scenario's `given`** into the create/update forms (the same inputs the domain factory seeds and the logic test runs on) — not arbitrary values.
+2. **Run the scenario's `when[]` ops** from the detail toolbar in order.
+3. **Assert each `then.expected` value is VISIBLE** — `->refresh()->waitForAnywhere('{value}')` on the expected value itself (e.g. the total `230.00`), not merely the status — **and** persisted via `->fresh()->{column}`. A value the flow computes but the Resource never displays is a coherence failure, even if the DB is correct.
+
+These are the identical literals the domain unit test asserts as constants and the logic Feature test asserts the Action computes — so a passing trio proves one flow, one dataset, verified three ways. When `prepare_scenario` is absent, drive the happy path from seeded/create-path data as before.
 
 ## Gotchas (confirmed — honor them or the test can't drive Nova)
 
@@ -165,6 +176,7 @@ final class {FlowName}FlowTest extends DuskTestCase
 4. Assert BOTH `->refresh()->waitForAnywhere('<state>')` and `->fresh()` DB state — the DB assertion is required.
 5. Drive only native Selects; run Actions from the detail toolbar; type only valid-ULID fake ids.
 6. No manual `->pause()`; use `waitForText()`/`waitFor()`/`waitForAnywhere()` for Nova's async rendering.
+7. When `prepare_scenario` is provided, the happy path types its `given`, runs its `when[]`, and asserts each `then.expected` value is VISIBLE (`waitForAnywhere('{value}')`) and persisted — the same ground truth the domain and logic layers assert.
 
 ## Output
 

@@ -1,0 +1,22 @@
+[
+  { "query": "prepare the test data for the billing module", "should_trigger": true },
+  { "query": "declara los valores esperados de entrada y salida del flujo de facturación", "should_trigger": true },
+  { "query": "build the golden dataset so domain, logic and UI test the same scenario", "should_trigger": true },
+  { "query": "set up the TDD fixtures for this module before we generate the code", "should_trigger": true },
+  { "query": "I want one coherent set of inputs and expected totals to verify the flow three ways", "should_trigger": true },
+  { "query": "quiero fijar los datos de prueba: cliente, venta, subtotal, iva y total esperado", "should_trigger": true },
+  { "query": "antes de generar, dejemos escritos los valores intermedios y el resultado final por subproceso", "should_trigger": true },
+  { "query": "author the expected input/intermediate/output values for each subprocess", "should_trigger": true },
+  { "query": "necesito un dataset dorado coherente para probar el mismo flujo en los 3 modos", "should_trigger": true },
+  { "query": "declare the scenario: given this client and sale, the invoice total must be 230", "should_trigger": true },
+  { "query": "detail each businessRuleTask as a SIPOC", "should_trigger": false },
+  { "query": "close the plan phase and build the traceability graph", "should_trigger": false },
+  { "query": "seed a connected demo dataset and run the guided Nova walkthrough", "should_trigger": false },
+  { "query": "write the feature tests for the CalculateTotals action", "should_trigger": false },
+  { "query": "generate the domain layer with its factories and seeders", "should_trigger": false },
+  { "query": "modela las entidades y genera el DBML del módulo", "should_trigger": false },
+  { "query": "map the process flow as BPMN for the billing module", "should_trigger": false },
+  { "query": "spec the module from this narrative of how invoicing works", "should_trigger": false },
+  { "query": "organize the Nova admin menu around the module's processes", "should_trigger": false },
+  { "query": "run the browser tests end to end through the Nova UI", "should_trigger": false }
+]

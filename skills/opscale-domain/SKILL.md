@@ -394,6 +394,8 @@ Spawn the `unit-test-generator` agent in parallel — one instance per domain co
 
 If the layer produced any **support** components (traits, services, helpers, PHPStan rules, casts, exceptions) that are not covered above, spawn `support-test-generator` (`test_level = unit`) for each → `tests/Unit/{Type}/{Name}Test.php`.
 
+If `docs/plan/prepare.json` exists, also pass each `model` agent its `prepare_scenarios` — the scenarios whose `given`/`then.expected` name that model's entity. The agent then adds a golden-dataset test that creates the record with the scenario's input + intermediate/expected values **as literals** (the domain can't compute them) and asserts the `expected` `entity.column` round-trips to that exact value — the domain anchor of the cross-layer coherence check (the same literals the logic Feature test proves the Action computes and the UI Browser test reads off the screen). Omit the input when no scenario touches the model.
+
 These tests must **prove behavior, not existence** — a positive and a negative case wherever one applies. `hasTable` + `hasColumns` + a single cast is not enough. Per component type (full worked examples in `references/sample-output.md`, agent template in `agents/unit-test-generator.md`):
 
 - **Enums** — assert the **exact** DBML case values; a **non-empty `label()`** for *every* case; the **complete `canTransitionTo` matrix** (iterate **all** `(from, to)` pairs against the allowed-transition map, asserting the expected `true`/`false` per pair — never a single sample) plus a terminal-states test (terminal cases transition to nothing).
