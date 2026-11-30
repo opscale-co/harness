@@ -196,6 +196,10 @@ Spawn `plan-generator` (skill: `sipoc`) with the confirmed structure. It writes 
 
 Spawn `plan-validator` (skill: `sipoc`). It runs `validate-sipoc.mjs --dir=docs/plan`: schema + semantic rules (1:1 with the BPMN logic ops by `id`, every `process[].operation` a composed op of the matching logic, `composes` resolution, BR citation + module-unique continuity, output-type resolution against `dbml.json`), then re-renders every SIPOC in memory and confirms each on-disk `sipoc/<id>.md` matches the projection (no manual drift). If it fails, fix the JSON and regenerate — never patch the markdown. The skill does not close until it passes.
 
+## Decision metadata (`context/sipoc.meta.json`)
+
+As you work through the interview, record the **why** in `docs/plan/context/sipoc.meta.json` — the metadata a later AI (development or production) reads to understand how the module got its shape (invariant I5). Schema: `shared/plan-contract/schema/meta.schema.json`. Capture `decisions[]` (each `{id, what, why, alternatives}`, e.g. `D-SIPOC-01` — the business-rule statements you challenged and completed with the user, with options weighed and dropped), `assumptions[]`, `open_questions[]`, and `sources[]`. `opscale gate plan` requires a valid `sipoc.meta.json` before the Plan phase can close.
+
 ## Success condition
 
 ```bash

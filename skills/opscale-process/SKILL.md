@@ -144,6 +144,10 @@ Spawn `plan-validator` (skill: `process`). It runs the gate below. If it fails, 
 
 Full reference `process.json` + `process.mmd` + `names.md` (Proveedores module) — see `references/sample-output.md`.
 
+## Decision metadata (`context/process.meta.json`)
+
+As you work through the interview, record the **why** in `docs/plan/context/process.meta.json` — the metadata a later AI (development or production) reads to understand how the module got its shape (invariant I5). Schema: `shared/plan-contract/schema/meta.schema.json`. Capture `decisions[]` (each `{id, what, why, alternatives}`, e.g. `D-PROC-01` — the subprocess boundaries and naming calls you and the user made, with options weighed and dropped), `assumptions[]`, `open_questions[]`, and `sources[]`. `opscale gate plan` requires a valid `process.meta.json` before the Plan phase can close.
+
 ## Success condition
 
 ```bash

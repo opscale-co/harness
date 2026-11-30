@@ -178,6 +178,10 @@ Spawn the dbml-generator agent with the confirmed structure. It writes `docs/pla
 
 Spawn the dbml-validator agent. It runs `validate-dbml.mjs --dir=docs/plan`: schema + semantic rules, then renders the DBML and parses it with `@dbml/core` (a parse throw is a FAIL), and confirms the on-disk `dbml.dbml` matches the projection. If it fails, fix the JSON and regenerate — never patch the `.dbml`. The skill does not close until it passes. `opscale-bpmn` only proceeds on PASS.
 
+## Decision metadata (`context/dbml.meta.json`)
+
+As you work through the interview, record the **why** in `docs/plan/context/dbml.meta.json` — the metadata a later AI (development or production) reads to understand how the module got its shape (invariant I5). Schema: `shared/plan-contract/schema/meta.schema.json`. Capture `decisions[]` (each `{id, what, why, alternatives}`, e.g. `D-DBML-01` — the modeling-standard choice, aggregate boundaries, and calculated-field calls, with options weighed and dropped), `assumptions[]`, `open_questions[]`, and `sources[]`. `opscale gate plan` requires a valid `dbml.meta.json` before the Plan phase can close.
+
 ## Success condition
 
 ```bash

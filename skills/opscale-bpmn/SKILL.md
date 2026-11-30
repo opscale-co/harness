@@ -163,6 +163,10 @@ It runs schema + semantic checks, re-renders in memory, **re-imports the rendere
 
 `bpmn-auto-layout` renders a `subProcess` as a collapsed box with a separate drill-down plane; it does not lay out an expanded container with nested children. Because the contract requires **expandable** containers, the renderer computes the DI itself (one plane; each subProcess shape `isExpanded=true` and sized to enclose its children). BPMN forbids a sequence flow crossing a subProcess boundary, so a **gateway branch whose target lives in another subprocess** is routed to that subprocess's own end event with the target code preserved in the flow label.
 
+## Decision metadata (`context/bpmn.meta.json`)
+
+As you work through the interview, record the **why** in `docs/plan/context/bpmn.meta.json` — the metadata a later AI (development or production) reads to understand how the module got its shape (invariant I5). Schema: `shared/plan-contract/schema/meta.schema.json`. Capture `decisions[]` (each `{id, what, why, alternatives}`, e.g. `D-BPMN-01` — why CRUDs were grouped into a given Logic, the rule that forces each grouping, with options weighed and dropped), `assumptions[]`, `open_questions[]`, and `sources[]`. `opscale gate plan` requires a valid `bpmn.meta.json` before the Plan phase can close.
+
 ## Success condition
 
 ```bash
