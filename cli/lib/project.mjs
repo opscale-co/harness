@@ -23,6 +23,7 @@ export function paths(root) {
     base,
     state: path.join(base, 'state.json'),
     config: path.join(base, 'config.yml'),
+    manifest: path.join(base, 'manifest.json'),
     runs: path.join(base, 'runs'),
     planDir: path.join(root, 'docs', 'plan'),
   };

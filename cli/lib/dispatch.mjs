@@ -10,9 +10,12 @@ import {
   emptyState, loadState, saveState, stageStatus, refreshStale, stageHash, firstUnsealed,
 } from './state.mjs';
 import { runGate } from './gate.mjs';
-import { resolveGraph, validateResolved } from './resolve.mjs';
+import { resolveGraph, validateResolved, mergeManifestEdges } from './resolve.mjs';
 import { scaffoldTemplate, checkDataset, signDataset } from './dataset.mjs';
 import { gatePlanFailures, renderBrief, renderAgents } from './plan.mjs';
+import { loadManifest } from './manifest.mjs';
+import { driftCheck } from './drift.mjs';
+import { spawnSync } from 'node:child_process';
 
 const DEFAULT_PROTECTED = [
   'src/Models/**', 'app/Models/**',
@@ -249,6 +252,14 @@ function cmdGraph(args) {
     return 1;
   }
   const resolved = resolveGraph(planDir);
+  // after Generate, fold implemented_by/tested_by from the project manifest
+  if (!flags.dir) {
+    const root = resolveProjectRoot(rootFrom(flags));
+    if (isInitialized(root)) {
+      const m = loadManifest(paths(root));
+      if (m.files.length) mergeManifestEdges(resolved, m);
+    }
+  }
   const { errors, warnings } = validateResolved(resolved);
   for (const w of warnings) console.error(`warning: ${w}`);
   if (errors.length) {
@@ -328,6 +339,45 @@ function gatePlanPhase(root) {
   return 0;
 }
 
+function cmdDrift(args) {
+  const { flags } = parseFlags(args);
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const p = paths(root);
+  const cfg = loadConfig(p);
+  const errors = driftCheck(root, p.planDir, loadManifest(p), cfg.protectedPaths || []);
+  logRun(p, { event: 'drift', issues: errors.length });
+  if (errors.length) {
+    for (const e of errors) console.error(`✗ ${e}`);
+    console.error(`drift: ${errors.length} parity issue(s) between the graph, the manifest and the code`);
+    return 1;
+  }
+  console.log('✓ no drift — graph, manifest and code are in parity');
+  return 0;
+}
+
+function cmdVerify(args) {
+  const { flags } = parseFlags(args);
+  const layer = flags.layer;
+  if (!layer || layer === true) { console.error('usage: opscale verify --layer=domain|logic|ui [--scenario=SP-XX]'); return 2; }
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const p = paths(root);
+  const cfg = loadConfig(p);
+  const cmd = cfg.stackCommands?.[layer];
+  if (!cmd) {
+    console.error(`no verify command for layer '${layer}' — set stackCommands.${layer} in .opscale/config.yml (e.g. the flow-test command for that layer)`);
+    return 1;
+  }
+  const full = flags.scenario ? `${cmd} ${flags.scenario}` : cmd;
+  const res = spawnSync(full, { cwd: root, shell: true, stdio: 'inherit' });
+  const code = res.status == null ? 1 : res.status;
+  logRun(p, { event: 'verify', layer, scenario: flags.scenario || null, code });
+  if (code !== 0) { console.error(`✗ verify --layer ${layer} failed (exit ${code})`); return code; }
+  console.log(`✓ verify --layer ${layer} passed`);
+  return 0;
+}
+
 function printHelp() {
   console.log(`opscale — Opscale harness stage controller
 
@@ -339,6 +389,8 @@ Usage:
   opscale gate <stage>
   opscale graph resolve [--dir=docs/plan] [--stdout]
   opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
+  opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
+  opscale drift
 
 A stage opens with \`begin\` (refused if an earlier stage is not sealed), and
 seals with \`gate\` (runs the stage's deterministic validator, then hashes its
@@ -357,6 +409,8 @@ export async function main(argv) {
       case 'gate': return cmdGate(rest);
       case 'graph': return cmdGraph(rest);
       case 'dataset': return cmdDataset(rest);
+      case 'drift': return cmdDrift(rest);
+      case 'verify': return cmdVerify(rest);
       case undefined:
       case 'help':
       case '-h':

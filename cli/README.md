@@ -17,7 +17,18 @@ opscale gate <stage>
 opscale graph resolve [--dir=docs/plan] [--stdout]
 opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
 opscale gate plan
+opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
+opscale drift
 ```
+
+`verify` runs the configured per-layer flow-test command (`stackCommands.<layer>`
+in `config.yml`) and gates on its exit code — it is the gate of each Generate
+skill. `drift` checks parity between the graph, `.opscale/manifest.json` (every
+generated file with the graph nodes it came from) and the code on disk, both
+ways: a deleted artifact fails naming its node, a hand-added file under a
+protected path fails naming the file, and every entity / Logic-operation node
+must have an artifact. `opscale graph resolve` folds the manifest's
+`implemented_by` / `tested_by` edges into `graph.resolved.json` once code exists.
 
 `gate plan` closes the Plan phase: it requires every Plan stage sealed, a valid
 `context/<stage>.meta.json` for each interactive stage (the "why" — decisions /

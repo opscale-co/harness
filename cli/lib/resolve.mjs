@@ -98,6 +98,25 @@ export function resolveGraph(planDir) {
   return { module: { id: moduleId, ref: 'process.json#/module' }, nodes, edges };
 }
 
+// After Generate, fold the manifest into the resolved graph: a file node per
+// generated artifact, and an implemented_by / tested_by edge from each source
+// node to it (direction: node → file). Mutates and returns `resolved`.
+export function mergeManifestEdges(resolved, manifest) {
+  const ids = new Set(resolved.nodes.map((n) => n.id));
+  for (const f of manifest.files || []) {
+    const fileId = `file:${f.path}`;
+    if (!ids.has(fileId)) {
+      ids.add(fileId);
+      resolved.nodes.push({ id: fileId, kind: 'file', title: f.path, data: { layer: f.layer, skill: f.skill, kind: f.kind } });
+    }
+    const type = f.kind === 'test' ? 'tested_by' : 'implemented_by';
+    for (const n of f.nodes || []) {
+      if (ids.has(n)) resolved.edges.push({ from: n, to: fileId, type });
+    }
+  }
+  return resolved;
+}
+
 function opTitle(op, code) {
   if (!op) return code;
   if (op.type === 'crud') return `${op.action} ${op.entity}`;

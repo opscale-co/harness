@@ -23,7 +23,7 @@
         "properties": {
           "id": { "type": "string" },
           "kind": {
-            "enum": ["module", "subprocess", "step", "operation", "entity", "business-rule", "scenario"]
+            "enum": ["module", "subprocess", "step", "operation", "entity", "business-rule", "scenario", "file"]
           },
           "opType": { "enum": ["crud", "logic", "output"] },
           "title": { "type": "string" },
