@@ -1,0 +1,16 @@
+{
+  "name": "@opscale/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "opscale — internal CLI that enforces the Opscale harness stage order and gates.",
+  "bin": {
+    "opscale": "bin/opscale.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

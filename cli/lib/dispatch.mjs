@@ -1,0 +1,262 @@
+// Command router for the opscale CLI. Flags use --key=value; positionals are
+// bare. Every command returns a process exit code.
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  resolveProjectRoot, paths, isInitialized, detectProjectType, loadConfig, saveConfig,
+} from './project.mjs';
+import { orderedStages, stageDef, priorStages, laterStages } from './stages.mjs';
+import {
+  emptyState, loadState, saveState, stageStatus, refreshStale, stageHash, firstUnsealed,
+} from './state.mjs';
+import { runGate } from './gate.mjs';
+
+const DEFAULT_PROTECTED = [
+  'src/Models/**', 'app/Models/**',
+  'src/Services/Actions/**', 'app/Services/Actions/**',
+];
+
+function parseFlags(args) {
+  const flags = {};
+  const rest = [];
+  for (const a of args) {
+    if (a.startsWith('--')) {
+      const [k, v] = a.slice(2).split('=');
+      flags[k] = v === undefined ? true : v;
+    } else {
+      rest.push(a);
+    }
+  }
+  return { flags, rest };
+}
+
+function rootFrom(flags) {
+  return flags.root ? path.resolve(flags.root) : undefined;
+}
+
+function logRun(p, event) {
+  try {
+    fs.mkdirSync(p.runs, { recursive: true });
+    const day = new Date().toISOString().slice(0, 10);
+    fs.appendFileSync(path.join(p.runs, `${day}.jsonl`),
+      JSON.stringify({ ts: new Date().toISOString(), ...event }) + '\n');
+  } catch {
+    // telemetry is best-effort — never fail a command because a run couldn't log
+  }
+}
+
+function requireInit(root) {
+  if (!isInitialized(root)) {
+    console.error('not an opscale project — run `opscale init` first');
+    return false;
+  }
+  return true;
+}
+
+function cmdInit(args) {
+  const { flags } = parseFlags(args);
+  const root = flags.root ? path.resolve(flags.root) : process.cwd();
+  const p = paths(root);
+  if (isInitialized(root) && !flags.force) {
+    console.error(`.opscale/ already initialized at ${root} (use --force to re-init)`);
+    return 1;
+  }
+  const projectType = flags.type || detectProjectType(root);
+  const order = orderedStages(projectType); // validates the type
+  fs.mkdirSync(p.base, { recursive: true });
+  saveState(p, emptyState(projectType));
+  saveConfig(p, {
+    skillsRepo: flags.skillsRepo ? path.resolve(flags.skillsRepo) : null,
+    protectedPaths: DEFAULT_PROTECTED,
+    stackCommands: {},
+  });
+  fs.mkdirSync(p.runs, { recursive: true });
+  logRun(p, { event: 'init', projectType });
+  console.log(`Initialized .opscale/ at ${root} (type: ${projectType})`);
+  console.log(`Stages: ${order.join(' → ')}`);
+  return 0;
+}
+
+function loadLive(root) {
+  // load + refresh staleness + persist, so every read reflects current artifacts
+  const p = paths(root);
+  const state = loadState(p);
+  refreshStale(state, p.planDir);
+  saveState(p, state);
+  return { p, state };
+}
+
+function cmdStatus(args) {
+  const { flags } = parseFlags(args);
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const { state } = loadLive(root);
+  const order = orderedStages(state.projectType);
+  const next = firstUnsealed(state);
+  if (flags.json) {
+    console.log(JSON.stringify({
+      projectType: state.projectType,
+      activeStage: state.activeStage,
+      next,
+      stages: order.map((n) => ({ name: n, phase: stageDef(n).phase, status: stageStatus(state, n) })),
+    }, null, 2));
+    return 0;
+  }
+  console.log(`project: ${state.projectType}`);
+  for (const n of order) {
+    const st = stageStatus(state, n);
+    const mark = st === 'sealed' ? '✓' : st === 'stale' ? '~' : st === 'open' ? '→' : '·';
+    console.log(`  ${mark} ${n.padEnd(10)} ${st}`);
+  }
+  console.log(next ? `next: ${next}` : 'all stages sealed');
+  return 0;
+}
+
+function cmdNext(args) {
+  const { flags } = parseFlags(args);
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const { state } = loadLive(root);
+  const order = orderedStages(state.projectType);
+  const stale = order.find((n) => stageStatus(state, n) === 'stale');
+  if (stale) {
+    console.error(`stage '${stale}' is stale — re-run \`opscale gate ${stale}\` before continuing`);
+    return 1;
+  }
+  const open = order.find((n) => stageStatus(state, n) === 'open');
+  if (open) {
+    console.error(`stage '${open}' is open but not gated — run \`opscale gate ${open}\``);
+    return 1;
+  }
+  const next = firstUnsealed(state);
+  if (!next) {
+    console.log('all stages sealed — nothing next');
+    return 0;
+  }
+  console.log(next);
+  return 0;
+}
+
+function blockingPrior(state, stage) {
+  const prior = priorStages(state.projectType, stage);
+  return prior.find((n) => stageStatus(state, n) !== 'sealed') || null;
+}
+
+function cmdBegin(args) {
+  const { flags, rest } = parseFlags(args);
+  const stage = rest[0];
+  if (!stage) { console.error('usage: opscale begin <stage>'); return 2; }
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const { p, state } = loadLive(root);
+  const order = orderedStages(state.projectType);
+  if (!order.includes(stage)) {
+    console.error(`stage '${stage}' is not part of a '${state.projectType}' project (stages: ${order.join(', ')})`);
+    return 2;
+  }
+  const blocker = blockingPrior(state, stage);
+  if (blocker) {
+    const st = stageStatus(state, blocker);
+    const cmd = st === 'pending' ? `opscale begin ${blocker}` : `opscale gate ${blocker}`;
+    console.error(`cannot begin '${stage}': earlier stage '${blocker}' is ${st}, not sealed. Run \`${cmd}\` first.`);
+    logRun(p, { event: 'begin', stage, result: 'blocked', blocker });
+    return 1;
+  }
+  state.stages[stage] = {
+    status: 'open', hash: null, skillVersion: null, sealedAt: null,
+    openedAt: new Date().toISOString(),
+  };
+  state.activeStage = stage;
+  saveState(p, state);
+  logRun(p, { event: 'begin', stage, result: 'open' });
+  console.log(`begun '${stage}' — produce its artifacts, then run \`opscale gate ${stage}\``);
+  return 0;
+}
+
+function cmdGate(args) {
+  const { flags, rest } = parseFlags(args);
+  const stage = rest[0];
+  if (!stage) { console.error('usage: opscale gate <stage>'); return 2; }
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const { p, state } = loadLive(root);
+  const order = orderedStages(state.projectType);
+  if (!order.includes(stage)) {
+    console.error(`stage '${stage}' is not part of a '${state.projectType}' project`);
+    return 2;
+  }
+  const blocker = blockingPrior(state, stage);
+  if (blocker) {
+    console.error(`cannot gate '${stage}': earlier stage '${blocker}' is ${stageStatus(state, blocker)}, not sealed. Run \`opscale gate ${blocker}\` first.`);
+    return 1;
+  }
+  const cfg = loadConfig(p);
+  const res = runGate(stage, p.planDir, cfg);
+  logRun(p, { event: 'gate', stage, code: res.code, kind: res.kind });
+  if (res.output.trim()) console.log(res.output.trim());
+  if (!res.ok) {
+    if (res.kind === 'deferred') console.error(`gate '${stage}' is not wired yet: ${res.reason}`);
+    else if (res.kind === 'no-validator') console.error(res.reason);
+    else if (res.kind === 'review') console.error(`gate '${stage}' returned review warnings (exit 2) — treated as a failure in Fase 1; resolve them and re-run.`);
+    else console.error(`gate '${stage}' failed (exit ${res.code}).`);
+    return res.code || 1;
+  }
+  const newHash = stageHash(p.planDir, stage);
+  const oldHash = state.stages[stage]?.hash;
+  state.stages[stage] = {
+    status: 'sealed', hash: newHash,
+    skillVersion: flags.skillVersion || null,
+    sealedAt: new Date().toISOString(),
+  };
+  // Re-sealing a stage whose content actually changed invalidates every later
+  // sealed stage (they were gated against the old content).
+  if (oldHash && oldHash !== newHash) {
+    for (const n of laterStages(state.projectType, stage)) {
+      if (state.stages[n]?.status === 'sealed') state.stages[n].status = 'stale';
+    }
+  }
+  refreshStale(state, p.planDir);
+  state.activeStage = firstUnsealed(state);
+  saveState(p, state);
+  console.log(`✓ gate '${stage}' passed — sealed.`);
+  return 0;
+}
+
+function printHelp() {
+  console.log(`opscale — Opscale harness stage controller
+
+Usage:
+  opscale init [--type=app|module|package|library] [--skillsRepo=PATH] [--force]
+  opscale status [--json]
+  opscale next
+  opscale begin <stage>
+  opscale gate <stage>
+
+A stage opens with \`begin\` (refused if an earlier stage is not sealed), and
+seals with \`gate\` (runs the stage's deterministic validator, then hashes its
+artifacts). Changing a sealed artifact marks that stage and every later one
+\`stale\` until re-gated.`);
+}
+
+export async function main(argv) {
+  const [cmd, ...rest] = argv;
+  try {
+    switch (cmd) {
+      case 'init': return cmdInit(rest);
+      case 'status': return cmdStatus(rest);
+      case 'next': return cmdNext(rest);
+      case 'begin': return cmdBegin(rest);
+      case 'gate': return cmdGate(rest);
+      case undefined:
+      case 'help':
+      case '-h':
+      case '--help': printHelp(); return 0;
+      default:
+        console.error(`unknown command '${cmd}' — run \`opscale help\``);
+        return 2;
+    }
+  } catch (e) {
+    console.error(e?.message || String(e));
+    return 1;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "_comment": "Stage order per project type (data, not code) and each stage's gate + the docs/plan artifacts its hash seals. Edited here, read by cli/lib/stages.mjs. Current (Fase 1) order keeps prepare before graph; the graph→dataset reorder is Fase 2.",
+  "projectTypes": {
+    "app":     ["process", "dbml", "bpmn", "sipoc", "prepare", "graph", "init", "domain", "logic", "ui", "release", "showcase"],
+    "module":  ["process", "dbml", "bpmn", "sipoc", "prepare", "graph", "init", "domain", "logic", "ui", "release", "showcase"],
+    "package": ["init", "domain", "logic", "ui", "release", "showcase"],
+    "library": ["init", "release"]
+  },
+  "stages": {
+    "process":  { "phase": "plan",     "gate": { "type": "validator", "skill": "opscale-process" }, "artifacts": ["process.json", "process.mmd", "context/names.md"] },
+    "dbml":     { "phase": "plan",     "gate": { "type": "validator", "skill": "opscale-dbml" },    "artifacts": ["dbml.json", "dbml.dbml", "context/external-refs.md?"] },
+    "bpmn":     { "phase": "plan",     "gate": { "type": "validator", "skill": "opscale-bpmn" },    "artifacts": ["bpmn.json", "bpmn.bpmn"] },
+    "sipoc":    { "phase": "plan",     "gate": { "type": "validator", "skill": "opscale-sipoc" },   "artifacts": ["sipoc.json", "sipoc/"] },
+    "prepare":  { "phase": "plan",     "gate": { "type": "validator", "skill": "opscale-prepare" }, "artifacts": ["prepare.json", "prepare.feature"] },
+    "graph":    { "phase": "plan",     "gate": { "type": "validator", "skill": "opscale-graph" },   "artifacts": ["graph.json", "graph.html"] },
+    "init":     { "phase": "generate", "gate": { "type": "deferred", "reason": "lifecycle validator wrapping is the remaining Fase 1 sub-step" }, "artifacts": [] },
+    "domain":   { "phase": "generate", "gate": { "type": "deferred", "reason": "opscale verify --layer domain (Fase 3)" }, "artifacts": [] },
+    "logic":    { "phase": "generate", "gate": { "type": "deferred", "reason": "opscale verify --layer logic (Fase 3)" }, "artifacts": [] },
+    "ui":       { "phase": "generate", "gate": { "type": "deferred", "reason": "opscale verify --layer ui (Fase 3)" }, "artifacts": [] },
+    "release":  { "phase": "publish",  "gate": { "type": "deferred", "reason": "opscale review (Fase 4)" }, "artifacts": [] },
+    "showcase": { "phase": "publish",  "gate": { "type": "deferred", "reason": "Publish demo close (Fase 4)" }, "artifacts": [] }
+  }
+}

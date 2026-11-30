@@ -125,8 +125,10 @@ sería lo más seguro. La premisa "el grafo ES la spec" inclina a OpenSpec.
 - Sin ejercitar: `openspec instructions apply` y el parseo de checkboxes de `apply.tracks:
   tasks.md` — verificar antes de depender del tracking de progreso.
 
-**→ Decisión D1 (de Nelson):** la evidencia recomienda **OpenSpec con esquema propio tras
-adaptador**. Pendiente de tu confirmación para fijarla.
+**→ Decisión D1 (de Nelson): FIJADA = OpenSpec con esquema propio tras adaptador** (confirmada
+el 30 nov 2026). Las fases 5/6 se construyen sobre `@fission-ai/openspec` (pin 2.2.0), con el
+esquema `opscale` enviado como `schemas/opscale/` (no `schema init`), sin artefacto `specs`
+(`--skip-specs`), y el adaptador `opscale change …` orquestando los pasos pre/post.
 
 ## 6. Checklist de aceptación de la Fase 0
 
@@ -141,6 +143,6 @@ adaptador**. Pendiente de tu confirmación para fijarla.
 - **Eval funcional de `opscale-domain`** tras arreglar `functional.json`: requiere credencial
   headless (`ANTHROPIC_API_KEY`), el fixture `nova-template` y la cadena PHP; no se corrió aquí.
 - **Esquema exacto de nodos/aristas de graphify** para grafos externos: confirmar en Fase 2.
-- **D1**: el spike recomienda OpenSpec con evidencia (§5); falta tu confirmación para fijarla.
+- **D1**: FIJADA = OpenSpec (§5), confirmada por Nelson el 30 nov 2026.
 - **OpenSpec `apply`/`instructions`** y el parseo de checkboxes de `apply.tracks`: no se
   ejercitaron en el spike — verificar antes de depender del tracking de progreso (Fase 6).

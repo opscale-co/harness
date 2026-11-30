@@ -1,0 +1,72 @@
+# `opscale` CLI
+
+Internal CLI that enforces the Opscale harness: stages run in order, each sealed
+by a deterministic gate, and later stages go `stale` when an earlier artifact
+changes. Node ESM, zero runtime dependencies — it wraps the existing
+`skills/opscale-*/scripts/validate-*.mjs` validators rather than reimplementing
+them.
+
+## Commands (Fase 1)
+
+```
+opscale init [--type=app|module|package|library] [--skillsRepo=PATH] [--force]
+opscale status [--json]
+opscale next
+opscale begin <stage>
+opscale gate <stage>
+```
+
+- **init** — creates `.opscale/` (state + config + runs), detects the project
+  type (override with `--type`).
+- **status** — the stage ledger; refreshes staleness on every call.
+- **next** — the next stage to run, or a non-zero exit naming a stage that is
+  `open`/`stale` and must be gated first.
+- **begin `<stage>`** — opens a stage; refused (exit 1) with the command to run
+  if an earlier stage is not sealed.
+- **gate `<stage>`** — runs the stage's validator; on exit 0 it seals the stage
+  and hashes its `docs/plan/` artifacts. Exit 1 = fail, exit 2 = review (treated
+  as a failure in Fase 1).
+
+Flags are `--key=value`; the stage is a bare positional.
+
+## State under `.opscale/`
+
+- `state.json` — project type, active stage, and per stage `{status, hash,
+  skillVersion, sealedAt}`. Status is `pending → open → sealed`, or `stale`.
+- `config.yml` — `skillsRepo` (where to find the validators), `protectedPaths`,
+  `stackCommands`. **Written as pretty-printed JSON, which is valid YAML**: it is
+  read back with `JSON.parse` (no YAML dependency) and a YAML parser reads it
+  unchanged. Keep edits JSON-compatible.
+- `runs/<date>.jsonl` — local telemetry (one event per gate/begin/init).
+
+The ordered stage list per project type and each stage's gate + sealed artifacts
+live in `cli/config/stages.json` (data, not code).
+
+## Staleness
+
+Sealing records a sha256 over the stage's `docs/plan/` artifacts. On the next
+`status`/`begin`/`gate`, any sealed stage whose artifacts no longer match its
+sealed hash becomes `stale`, and every later sealed stage cascades to `stale` —
+so editing `process.json` invalidates everything downstream until each is
+re-gated.
+
+## Scope notes (Fase 1)
+
+Delivered: `init`/`status`/`next`/`begin`/`gate`, hash sealing + stale cascade,
+`runs/` telemetry, and gates for the six **Plan** stages (which have
+`--dir`-based validators).
+
+Deferred to later sub-steps / phases (gates marked `deferred` in
+`stages.json`):
+
+- Wrapping the lifecycle validators (`init`/`release`/`showcase`/`iterate`) and
+  the Generate gates (`domain`/`logic`/`ui` → `opscale verify`, Fase 3).
+- Replacing each `SKILL.md`'s prose prerequisite table with `opscale begin` /
+  `opscale gate` — deferred because ~8 `SKILL.md` are mid-refactor in the
+  working tree; doing it now would re-entangle committed and uncommitted work.
+
+## Tests
+
+```
+cd cli && node --test
+```
