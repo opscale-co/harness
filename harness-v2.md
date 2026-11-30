@@ -1,6 +1,6 @@
 # Opscale Harness v2 — instrucciones para Claude Code
 
-Este archivo es un encargo para Claude Code sobre el repo `opscale-co/skills`. Sigue el mismo formato que `pipeline.md`: se entrega por fases y **se para al final de cada una** para revisión humana.
+Este archivo es un encargo para Claude Code sobre el repo `opscale-co/harness`. Sigue el mismo formato que `pipeline.md`: se entrega por fases y **se para al final de cada una** para revisión humana.
 
 Cómo usarlo: copia este archivo a la raíz del repo y pega en Claude Code el prompt de la sección 6 que corresponda a la fase.
 

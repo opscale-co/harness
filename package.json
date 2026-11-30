@@ -1,8 +1,8 @@
 {
-  "name": "opscale-skills",
+  "name": "opscale-harness",
   "version": "0.0.0-development",
   "private": true,
-  "description": "Claude Code skills and subagents for building Laravel/Nova projects with a spec-driven workflow.",
+  "description": "The Opscale harness: an `opscale` CLI plus Claude Code skills and subagents for building Laravel/Nova projects through a governed, stage-sealed workflow.",
   "scripts": {
     "prepare": "husky",
     "commitlint": "commitlint --edit",
@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/opscale-co/skills.git"
+    "url": "https://github.com/opscale-co/harness.git"
   },
   "license": "MIT",
   "devDependencies": {
