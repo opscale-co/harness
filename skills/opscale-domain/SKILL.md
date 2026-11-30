@@ -204,7 +204,7 @@ Ordering is **stable within a bucket**, so authored order is preserved field-by-
 18. **Conditional relation imports** — `use ...\Relations\BelongsTo` (and `HasMany`) only when the model has ≥ 1 of that relation.
 19. **`dbml.json` is both the inventory and the detail** — enumerate every entity (`entities[]`) and enum (`enums[]`) from `docs/plan/dbml.json` directly; take fields/types/enums/permissions from the same entries. (`graph.json` is the module's overall hierarchy but no longer lists entity/enum nodes.) Every generated class must trace back to a `dbml.json` entry.
 20. **Business types resolve through the binding** — migration column, `$casts`, and `$validationRules` all come from `.specify/memory/business-types.php`. A slug missing from the binding is a hard stop, never a `varchar` fallback.
-21. **Ship verified** — every generated component gets a Unit test (domain in isolation, in-memory SQLite); the layer is not done until `composer test --testsuite=Unit`, `composer lint`, and `composer analyse` are all green.
+21. **Ship verified** — every generated component gets a Unit test (domain in isolation, in-memory SQLite); the layer is not done until `composer test --testsuite=Unit` is green (static analysis / strict-rules run later, in Review via `opscale review`).
 22. **Factories per model, seeder skeleton only** — one `{Model}Factory` each; the `DatabaseSeeder` carries only the idempotent `opscale-domain:seed` skeleton (admin + one row per aggregate). The connected DEMO dataset is built later, in the Presentation phase.
 23. **One inferred field order, applied in both generators** — `orderFields` (`scripts/_lib.mjs`) sorts fields `pk → foreignKey/externalRef → authored rest → enum (status) → date/moment`, stable within each bucket, timestamps last. `generate-migration.mjs` and `generate-model.mjs` both apply it so the migration columns and the model `@property`/`$fillable`/`$casts` agree field-for-field. There is no `category` property to drive order.
 24. **The model is assembled from three single-concern agents** — `model-relations-generator` (relationships + `belongsToContract`), `model-validations-generator` (`$validationRules`), `model-attributes-generator` (`$fillable`/`$casts`/`$attributes`), each reading only its `dbml.json` slice and returning JSON. `generate-model.mjs` merges and renders. `calculated` columns are generated normally; the flag is consumed only by `opscale-ui`/`opscale-logic`.
@@ -427,7 +427,7 @@ Inside the markers: the fixed workbench admin (`admin@laravel.com / password`, u
 
 **Wait for user approval before continuing.**
 
-### Phase 6 — Gate: smoke + business types + linters + Unit tests
+### Phase 6 — Gate: smoke + business types + Unit tests
 
 The auto-reported checkboxes are not enough. Run every check below in order; any failure means the skill is NOT done. Do NOT mark `PASS` on file count alone.
 
@@ -458,10 +458,10 @@ The auto-reported checkboxes are not enough. Run every check below in order; any
    ```
 
    Adjust the guarded-repository check to a hard `exit 1` for any module whose repositories declare a boot transition guard.
-4. **Linters** — `composer lint` and `composer analyse` (config installed by `opscale-init`) both exit 0.
+4. **Auto-format** — run the formatter in write mode (Pint / `composer lint -- --fix`) so the output is tidy. **Static analysis and strict-rules are not a Generate gate** — they run in Review (`opscale review`). Generate stays product-focused: syntax (`php -l`) + auto-format only.
 5. **Unit tests green** — `composer test --testsuite=Unit` exits 0. Every generated Unit test runs and passes.
 
-Only when all five are green is the gate `PASS`.
+Only when smoke, business types, test coverage and the Unit suite are green is the gate `PASS` (auto-format is applied, not gated; static analysis moves to Review).
 
 **Wait for user approval before continuing.**
 
@@ -474,7 +474,6 @@ Model + Repository trait + Enum + migration + Unit test + factory excerpts — s
 ```bash
 composer install \
   && vendor/bin/testbench migrate:fresh --env=testing \
-  && composer lint && composer analyse \
   && composer test --testsuite=Unit
 ```
 

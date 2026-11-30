@@ -2,12 +2,12 @@
 name: opscale-release
 description: >
   Configures the deployment/release CI — SonarQube, GitHub Actions workflows,
-  and the semantic-release pipeline that versions and publishes. The Review
-  phase — after Generate (domain/logic/ui) has produced the tests. Trigger:
+  and the semantic-release pipeline that versions and publishes. The Publish
+  phase — after Review (opscale-review) has passed the technical gate. Trigger:
   "configure release", "set up CI", "wire SonarQube", "set up the deploy
-  pipeline". Use it whenever the release/CI pipeline or quality gates need
-  configuring, even loosely phrased. Not for commit/linter/debug/harness
-  configs — those are opscale-init.
+  pipeline". Use it whenever the release/CI or deploy pipeline needs configuring,
+  even loosely phrased. Not for the technical review (opscale-review) or init
+  configs (opscale-init).
 ---
 
 # opscale-release
@@ -26,9 +26,9 @@ Configure SonarQube and the GitHub Actions workflows so every merge produces a q
 |---|-------------|-------|-----------|
 | 1 | `opscale-init` has been run | `.specify/memory/constitution.md` exists | Stop. Run `/opscale-init`. |
 | 2 | The Generate phase produced tests | `tests/Unit/` (opscale-domain), `tests/Feature/` (opscale-logic), and `tests/Browser/` (opscale-ui) contain at least one test class each (for `app`/`module`/`package`); `tests/` populated for `library` | Stop. Run the Generate phase (`/opscale-domain` → `/opscale-logic` → `/opscale-ui`) — semantic-release will not gate a release without a test suite. |
-| 3 | `composer run check` passes locally | Run it | Fix failures before configuring release pipeline. |
+| 3 | Review passed (`opscale review` exit 0 / `.opscale/review.json` green) | Check it | Run `opscale review` and fix findings before wiring the release pipeline. |
 
-This skill belongs to the **Review phase**. Inside Review the order is fixed: **`release` always runs after `test`**.
+This skill belongs to the **Publish phase** — it runs **after Review** (`opscale review`) has passed the technical gate. It wires the CI/deploy pipeline that takes verified code to a non-local environment; it does not run the technical checks itself (that is `opscale-review`).
 
 ### Reference files
 

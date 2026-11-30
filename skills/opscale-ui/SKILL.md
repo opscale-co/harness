@@ -407,7 +407,7 @@ Add one `Browser flow test — {Subprocess}` task per subprocess to `.specify/sp
 
 **Wait for user approval before continuing.**
 
-### Phase 7 — Gate — linters + Browser tests green
+### Phase 7 — Gate — Browser tests green
 
 The module is feature-complete only when the UI compiles, boots, and the flows pass end-to-end. Run, in order:
 
@@ -430,7 +430,7 @@ The module is feature-complete only when the UI compiles, boots, and the flows p
    done
    echo "Flow-test coverage gate OK"
    ```
-3. **Linters** — `composer run lint` (Pint / PHPStan per `opscale-init`) clean.
+3. **Auto-format** — `composer run lint -- --fix` (Pint, write mode). Static analysis / strict-rules are **not** a Generate gate — they run in Review (`opscale review`).
 4. **Browser tests** — `composer run test:browser` green (chains `build`, runs the Dusk suite headless against the Nova DevTool workbench).
 
 Any failure means the skill is NOT done. Do NOT mark the gate `PASS` on file count — reflection-load and a green Browser run are what catch the bugs behind syntactically valid PHP. On Browser failure, inspect `tests/Browser/screenshots/` + `tests/Browser/console/` and fix selectors / waits / seed data / Resource code, then re-run. Mark the matching `001-mvp` tasks complete only after this gate passes.

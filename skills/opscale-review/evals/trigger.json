@@ -1,0 +1,22 @@
+[
+  { "query": "run the technical review on the generated code", "should_trigger": true },
+  { "query": "run the quality gate — duster, larastan, rector", "should_trigger": true },
+  { "query": "review the code for strict-rules violations", "should_trigger": true },
+  { "query": "execute static analysis and the architecture checks on the module", "should_trigger": true },
+  { "query": "the module is green in three layers, now run review", "should_trigger": true },
+  { "query": "check the generated actions against larastan strict-rules", "should_trigger": true },
+  { "query": "run the security and dependency audit on the module", "should_trigger": true },
+  { "query": "corre la revisión técnica del módulo generado", "should_trigger": true },
+  { "query": "run review and write the findings report", "should_trigger": true },
+  { "query": "did the generated code pass the technical gate?", "should_trigger": true },
+  { "query": "wire up github actions and semantic-release", "should_trigger": false },
+  { "query": "set up the sonarqube connection in the CI pipeline", "should_trigger": false },
+  { "query": "generate the domain models and their unit tests", "should_trigger": false },
+  { "query": "set up the linters pint and rector on day one", "should_trigger": false },
+  { "query": "fix the larastan error in the Widget model", "should_trigger": false },
+  { "query": "deploy the module to staging", "should_trigger": false },
+  { "query": "run the browser flow tests for the ui layer", "should_trigger": false },
+  { "query": "create the project constitution file", "should_trigger": false },
+  { "query": "make the package installable by downstream consumers", "should_trigger": false },
+  { "query": "version and publish the package on merge", "should_trigger": false }
+]

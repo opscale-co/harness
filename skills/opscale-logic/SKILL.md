@@ -473,7 +473,7 @@ The `Task ID` column ties each generated file back to its `tasks.md` entry in `.
 
 **Wait for user approval before continuing.**
 
-### Phase 5 — Gate (linters + Feature tests green)
+### Phase 5 — Gate (Feature tests green)
 
 Action templates fail at parse time when apostrophes leak into PHP string literals, and at runtime when `identifier()` / `parameters()` return non-string values. A Feature test that never ran proves nothing. Run every check:
 
@@ -509,14 +509,15 @@ find src/Services/Actions -name '*.php' -print0 \
 # 2. Autoload + honor the Opscale Action contract
 composer dump-autoload --no-scripts > /dev/null
 
-# 3. Linters (Duster + PHPStan via the project's lint/analyse scripts)
-composer lint && composer analyse
+# 3. Auto-format only (write mode). Static analysis + strict-rules are NOT a
+#    Generate gate — they run in Review (opscale review).
+composer lint -- --fix > /dev/null 2>&1 || true
 
 # 4. Feature suite must be green
 composer test --testsuite=Feature
 ```
 
-Do NOT mark the gate `PASS` based on file count — Actions with apostrophes in their description compile clean until the moment Laravel autoloads them. The gate is green only when the linters pass **and** `composer test --testsuite=Feature` exits 0.
+Do NOT mark the gate `PASS` based on file count — Actions with apostrophes in their description compile clean until the moment Laravel autoloads them. The gate is green only when `composer test --testsuite=Feature` exits 0 (static analysis / strict-rules move to Review, `opscale review`).
 
 **Wait for user approval before continuing.**
 
@@ -530,4 +531,4 @@ Action class excerpt + Feature test covering the four cases — see `references/
 composer test --testsuite=Feature
 ```
 
-Exit code 0 = pass (linters + reflection-load loop must precede it; see Phase 5).
+Exit code 0 = pass (the reflection-load loop must precede it; see Phase 5). Static analysis / strict-rules run in Review (`opscale review`), not here.
