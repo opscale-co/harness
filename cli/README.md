@@ -21,7 +21,21 @@ opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
 opscale drift
 opscale review [--json]
 opscale guard                 # PreToolUse hook entry point (reads JSON on stdin)
+opscale graph diff --from=<planDir> --to=<planDir> [--stdout]
+opscale change new <slug> | delta | status | archive
 ```
+
+`change` is the iteration lifecycle (and the MVP is just its first change). `new`
+opens a working copy of the Plan under `.opscale/changes/<slug>/plan/` and sets
+`state.activeChange`; a person edits the Plan there. `delta` **computes** (never
+authors) `delta.json` by diffing the working copy's resolved graph against the
+current one — grouping every ADDED / MODIFIED / REMOVED node by ontology kind
+(entity, business-rule, operation, scenario). An empty delta is allowed for
+fix/perf/refactor. `archive` merges the working copy into `docs/plan`, clears the
+active change, and files it under `.opscale/changes/archive/<date>-<slug>/` — the
+caller lands it as one conventional commit. `graph diff` is the standalone delta
+between any two plan dirs. This native backend sits behind a thin boundary so the
+OpenSpec adapter (`cli/lib/sdd/`, D1) can replace it without touching the rest.
 
 **Enforcement — three rings** (`opscale init` installs ring 1):
 - **Ring 1 — `opscale guard`**: a `PreToolUse` hook (matcher `Edit|Write|MultiEdit`,

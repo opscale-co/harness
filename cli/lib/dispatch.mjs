@@ -17,6 +17,7 @@ import { loadManifest } from './manifest.mjs';
 import { driftCheck, driftStaged } from './drift.mjs';
 import { runReview, writeReview } from './review.mjs';
 import { guardDecision, hookResponse, rootForFile, toPosix, installGuardHook } from './guard.mjs';
+import { graphDiff, newChange, computeDelta, archiveChange, changeDir } from './change.mjs';
 import { spawnSync } from 'node:child_process';
 
 const DEFAULT_PROTECTED = [
@@ -245,8 +246,21 @@ function planDirFrom(flags) {
 function cmdGraph(args) {
   const { flags, rest } = parseFlags(args);
   const sub = rest[0];
+  if (sub === 'diff') {
+    const from = flags.from;
+    const to = flags.to;
+    if (!from || !to) { console.error('usage: opscale graph diff --from=<planDir> --to=<planDir> [--stdout]'); return 2; }
+    const res = (d) => fs.existsSync(path.join(d, 'graph.json')) ? resolveGraph(d) : { nodes: [], edges: [] };
+    const delta = graphDiff(res(path.resolve(from)), res(path.resolve(to)));
+    if (flags.stdout) { process.stdout.write(JSON.stringify(delta, null, 2) + '\n'); return 0; }
+    for (const [kind, items] of Object.entries(delta.impact)) {
+      console.log(`${kind}: ${items.map((i) => `${i.id} (${i.status})`).join(', ')}`);
+    }
+    console.log(delta.empty ? 'delta is empty' : `${delta.nodes.length} changed node(s)`);
+    return 0;
+  }
   if (sub !== 'resolve') {
-    console.error('usage: opscale graph resolve [--dir=docs/plan] [--stdout]');
+    console.error('usage: opscale graph resolve|diff ...');
     return 2;
   }
   const planDir = planDirFrom(flags);
@@ -432,6 +446,59 @@ function cmdReview(args) {
   return 0;
 }
 
+function cmdChange(args) {
+  const { flags, rest } = parseFlags(args);
+  const sub = rest[0];
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const p = paths(root);
+  const state = loadState(p);
+
+  if (sub === 'new') {
+    const slug = rest[1];
+    if (!slug) { console.error('usage: opscale change new <slug> [--force]'); return 2; }
+    const r = newChange(p, root, slug, state, { force: !!flags.force });
+    if (!r.ok) { console.error(`✗ ${r.reason}`); return 1; }
+    saveState(p, state);
+    logRun(p, { event: 'change-new', slug });
+    console.log(`✓ change '${slug}' opened — working copy at ${path.relative(root, r.planDir)}. Edit the Plan there, then \`opscale change delta\`.`);
+    return 0;
+  }
+  if (sub === 'delta') {
+    const r = computeDelta(p, root, state);
+    if (!r.ok) { console.error(`✗ ${r.reason}`); return 1; }
+    logRun(p, { event: 'change-delta', slug: r.slug, changed: r.delta.nodes.length });
+    for (const [kind, items] of Object.entries(r.delta.impact)) {
+      console.log(`  ${kind}: ${items.map((i) => `${i.id} (${i.status})`).join(', ')}`);
+    }
+    console.log(r.delta.empty ? "delta is empty (allowed for fix/perf/refactor)" : `delta: ${r.delta.nodes.length} changed node(s) → ${path.relative(root, path.join(changeDir(p, r.slug), 'delta.json'))}`);
+    console.log('Present this to the person for approval — it is the plan of the iteration.');
+    return 0;
+  }
+  if (sub === 'status') {
+    if (!state.activeChange) { console.log('no active change'); return 0; }
+    console.log(`active change: ${state.activeChange}`);
+    const dj = path.join(changeDir(p, state.activeChange), 'delta.json');
+    if (fs.existsSync(dj)) {
+      const d = JSON.parse(fs.readFileSync(dj, 'utf8'));
+      console.log(`delta: ${d.empty ? 'empty' : `${d.nodes.length} changed node(s)`}`);
+    } else {
+      console.log('delta not computed yet — run `opscale change delta`');
+    }
+    return 0;
+  }
+  if (sub === 'archive') {
+    const r = archiveChange(p, root, state);
+    if (!r.ok) { console.error(`✗ ${r.reason}`); return 1; }
+    saveState(p, state);
+    logRun(p, { event: 'change-archive', slug: r.slug });
+    console.log(`✓ change '${r.slug}' merged into docs/plan and archived as ${r.archivedAs}. Commit the result as one conventional commit.`);
+    return 0;
+  }
+  console.error('usage: opscale change new|status|delta|archive');
+  return 2;
+}
+
 function printHelp() {
   console.log(`opscale — Opscale harness stage controller
 
@@ -442,6 +509,8 @@ Usage:
   opscale begin <stage>
   opscale gate <stage>
   opscale graph resolve [--dir=docs/plan] [--stdout]
+  opscale graph diff --from=<planDir> --to=<planDir> [--stdout]
+  opscale change new <slug> | delta | status | archive
   opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
   opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
   opscale drift [--staged]
@@ -469,6 +538,7 @@ export async function main(argv) {
       case 'verify': return cmdVerify(rest);
       case 'review': return cmdReview(rest);
       case 'guard': return cmdGuard();
+      case 'change': return cmdChange(rest);
       case undefined:
       case 'help':
       case '-h':
