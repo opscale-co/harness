@@ -3,9 +3,9 @@ name: opscale-prepare
 description: >
   Authors the module's TDD golden dataset: prepare.json — one scenario per
   subprocess with input → intermediate (calculated) → expected values — plus its
-  deterministic Gherkin projection prepare.feature. Step 5 of Plan, after
-  opscale-sipoc, before opscale-graph; it verifies the flow at the domain, logic
-  and UI layers. Trigger: "prepare the test data", "build the golden dataset".
+  deterministic Gherkin projection prepare.feature. Step 6 of Plan, the final
+  Plan step, after opscale-graph; it verifies the flow at the domain, logic and
+  UI layers. Trigger: "prepare the test data", "build the golden dataset".
   Use it whenever a flow needs concrete expected I/O. Not for action detail
   (opscale-sipoc) or the graph (opscale-graph).
 ---

@@ -17,8 +17,8 @@ Each Plan skill produces **a schema-validated JSON source of truth plus a determ
 | opscale-dbml | `dbml.json` | `dbml.dbml` (ER diagram, raw DBML) |
 | opscale-bpmn | `bpmn.json` | `bpmn.bpmn` (BPMN 2.0 XML) |
 | opscale-sipoc | `sipoc.json` | `sipoc/{kebab-id}.md` (one file per Logic) |
-| opscale-prepare | `prepare.json` | `prepare.feature` (Gherkin — one Scenario per subprocess) |
 | opscale-graph | `graph.json` | `graph.html` (interactive, self-contained card tree) |
+| opscale-prepare | `prepare.json` | `prepare.feature` (Gherkin — one Scenario per subprocess) |
 
 Anything else a skill needs to persist is **support for generation** and goes under `context/`.
 
@@ -60,11 +60,11 @@ docs/plan/
 ├── sipoc.json             # opscale-sipoc — SoT: one SIPOC per first-level logic operation
 ├── sipoc/
 │   └── {kebab-id}.md      # rendered SIPOC per Logic; the set defines the module's BR-NN registry
+├── graph.json             # opscale-graph — SoT: traceability graph (nested {id, ref} hierarchy), structural Plan closer
+├── graph.html             # rendered interactive, self-contained card tree of the whole hierarchy
 ├── prepare.json           # opscale-prepare — SoT: TDD golden dataset (one scenario per subprocess:
 │                          #   given input → then intermediate (calculated) → then expected output values)
-├── prepare.feature        # rendered Gherkin projection (one Scenario per subprocess), re-parseable by @cucumber/gherkin
-├── graph.json             # opscale-graph — SoT: traceability graph (nested {id, ref} hierarchy), Plan closer
-└── graph.html             # rendered interactive, self-contained card tree of the whole hierarchy
+└── prepare.feature        # rendered Gherkin projection (one Scenario per subprocess), re-parseable by @cucumber/gherkin
 ```
 
 There is no `logs/` folder: every file above is canonical, exportable, and safe to consume downstream.
@@ -77,8 +77,8 @@ There is no `logs/` folder: every file above is canonical, exportable, and safe 
 | opscale-dbml     | `dbml.json` + `dbml.dbml` (+ `context/external-refs.md`)        |
 | opscale-bpmn     | `bpmn.json` + `bpmn.bpmn`                                       |
 | opscale-sipoc    | `sipoc.json` + `sipoc/{kebab-id}.md` (one per Logic)            |
-| opscale-prepare  | `prepare.json` + `prepare.feature`                             |
 | opscale-graph    | `graph.json` + `graph.html`                                     |
+| opscale-prepare  | `prepare.json` + `prepare.feature`                             |
 
 ## Spec-kit boundary
 

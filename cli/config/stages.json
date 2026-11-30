@@ -1,8 +1,8 @@
 {
-  "_comment": "Stage order per project type (data, not code) and each stage's gate + the docs/plan artifacts its hash seals. Edited here, read by cli/lib/stages.mjs. Current (Fase 1) order keeps prepare before graph; the graph→dataset reorder is Fase 2.",
+  "_comment": "Stage order per project type (data, not code) and each stage's gate + the docs/plan artifacts its hash seals. Edited here, read by cli/lib/stages.mjs. Plan order: graph closes the structural plan, then prepare (the TDD dataset) is the final Plan step.",
   "projectTypes": {
-    "app":     ["process", "dbml", "bpmn", "sipoc", "prepare", "graph", "init", "domain", "logic", "ui", "release", "showcase"],
-    "module":  ["process", "dbml", "bpmn", "sipoc", "prepare", "graph", "init", "domain", "logic", "ui", "release", "showcase"],
+    "app":     ["process", "dbml", "bpmn", "sipoc", "graph", "prepare", "init", "domain", "logic", "ui", "release", "showcase"],
+    "module":  ["process", "dbml", "bpmn", "sipoc", "graph", "prepare", "init", "domain", "logic", "ui", "release", "showcase"],
     "package": ["init", "domain", "logic", "ui", "release", "showcase"],
     "library": ["init", "release"]
   },

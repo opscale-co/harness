@@ -1,11 +1,11 @@
 ---
 name: opscale-graph
 description: >
-  Closes the Plan phase: builds the module's traceability graph from the Plan
-  JSONs — graph.json (a nested {id, ref} hierarchy, each ref-ing the phase that
-  owns it) + graph.html (an interactive, self-contained card tree). Step 6 of
-  Plan, after opscale-prepare, before Generate; non-interactive, reads
-  docs/plan/*.json. Trigger: "generate the graph", "show the module hierarchy",
+  Builds the module's traceability graph from the Plan JSONs — graph.json (a
+  nested {id, ref} hierarchy, each ref-ing the phase that owns it) + graph.html
+  (an interactive, self-contained card tree). Step 5 of Plan, after opscale-sipoc,
+  before opscale-prepare — the structural Plan closer and the Generate build
+  manifest; non-interactive, reads docs/plan/*.json. Trigger: "generate the graph", "show the module hierarchy",
   "close the plan phase". Not for editing Plan artifacts — re-run the owner.
 ---
 
