@@ -4,7 +4,7 @@ description: >
   Writes a Plan-phase skill's validated JSON source-of-truth to docs/plan/ and
   projects its diagram/markdown via the skill's deterministic render script.
   Spawned in the Generate phase of each Plan skill (process, dbml, bpmn, sipoc,
-  graph) once the orchestrating skill has confirmed the content interactively.
+  prepare, graph) once the orchestrating skill has confirmed the content interactively.
   Keeps bulky JSON + rendered output out of the skill's own context.
 tools: Bash, Read, Write
 model: sonnet
@@ -20,7 +20,7 @@ the JSON, never hand-authored.
 
 ## Input
 
-- `skill` — one of `process | dbml | bpmn | sipoc | graph`
+- `skill` — one of `process | dbml | bpmn | sipoc | prepare | graph`
 - `plan_dir` — target plan folder (default `docs/plan`)
 - `json` — the complete `<skill>.json` content (the source of truth)
 - `extra_files` — optional map of `relPath → content` to write alongside

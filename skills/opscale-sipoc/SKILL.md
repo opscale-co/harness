@@ -30,7 +30,7 @@ The validated source of truth is **`docs/plan/sipoc.json`**; the one-per-Action 
 
 **Business rules are DEFINED here — the SIPOCs are the module's canonical BR-NN registry.** No earlier artifact numbers or defines business rules: the DBML models data, and `opscale-bpmn` only elicits rules as prose (the `rules` array on each logic op). This skill takes that prose, challenges and completes it with the user, assigns each rule a **module-unique `BR-NN` number** (continuous across all SIPOCs — never restarted, never duplicated), and writes the **full statement** (condition → consequence) in the owning SIPOC's `businessRules` — a single array of `{code, text}` objects. Each rule is defined in exactly one SIPOC; its `process[].rule` steps cite it by `code`. Downstream, `opscale-logic` implements the rules from these entries.
 
-This skill is **Plan #4 of 5**. It runs AFTER `opscale-bpmn` and BEFORE the Plan closer; its eventual consumer is `opscale-logic`. It is irrelevant for **package** and **library** projects — those skip Plan entirely.
+This skill is **Plan #4 of 6**. It runs AFTER `opscale-bpmn` and BEFORE the Plan closer; its eventual consumer is `opscale-logic`. It is irrelevant for **package** and **library** projects — those skip Plan entirely.
 
 ### The JSON contract
 

@@ -64,7 +64,7 @@ DUSTER LINT: [PASS | FAIL]
   Violations: {count}
   Files affected: {list}
 
-PHPSTAN LEVEL 8: [PASS | FAIL]
+PHPSTAN LEVEL 9: [PASS | FAIL]
   Errors: {count}
   By category:
     - {rule}: {count} errors
@@ -92,7 +92,7 @@ BLOCKING: {list of failed gates}
 ## Quality Gates (from constitution)
 
 All must pass:
-- PHPStan level 8 — zero errors
+- PHPStan level 9 — zero errors
 - Duster lint — clean pass
 - All tests pass
 - `declare(strict_types=1)` in every PHP file (checked by Pint/Duster)

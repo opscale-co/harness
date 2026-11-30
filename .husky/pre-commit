@@ -1,5 +1,6 @@
 # Lint every skill whose SKILL.md / references / assets / scripts changed in this commit.
-# Hard-limit failures (quick_validate) block the commit; soft warnings don't.
+# Errors (frontmatter, missing paths, broken scripts, secrets, non-English prose)
+# block the commit; warnings don't.
 changed_skills=$(git diff --cached --name-only --diff-filter=ACMR \
     | grep -E '^skills/[^/]+/' \
     | awk -F/ '{print $1"/"$2}' \
@@ -7,5 +8,5 @@ changed_skills=$(git diff --cached --name-only --diff-filter=ACMR \
 
 if [ -n "$changed_skills" ]; then
     # shellcheck disable=SC2086
-    python3 scripts/lint_skill.py $changed_skills || exit 1
+    python3 tools/lint_skills.py $changed_skills || exit 1
 fi

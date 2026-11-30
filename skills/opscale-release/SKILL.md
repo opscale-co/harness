@@ -60,7 +60,7 @@ Copy the chosen file to `.github/workflows/` and replace the `[placeholder]` tok
 
 - **`.releaserc.json` / commitlint** — configured by `opscale-init`; this skill only wires the CI workflows that invoke `semantic-release`.
 - **Linter configs** — installed by `opscale-init` Step 4d. The CI workflows below invoke these same configs in PRs.
-- **Static analysis (PHPStan + Larastan)** — the deployment gate runs `phpstan analyse` against the `phpstan.neon` baseline written by `opscale-init` (level 8). SonarQube reads its report. A static-analysis failure blocks the release.
+- **Static analysis (PHPStan + Larastan)** — the deployment gate runs `phpstan analyse` against the `phpstan.neon` baseline written by `opscale-init` (level 9). SonarQube reads its report. A static-analysis failure blocks the release.
 - **`README.md`** — standardized Opscale package README. Replace `[MODULE_DESCRIPTION]`, `[PACKAGE_SLUG]`, `[PACKAGE_NAMESPACE]`. Structure is fixed.
 - **`sonar-project.properties`** — points SonarQube at `src/` and `tests/`. Reads `coverage.xml` and `phpstan-report.json`. `sonar.qualitygate.wait=true` blocks CI if the gate fails.
 - **`auto-check.yml`** — runs on PR to `develop`. Three gates: Duster lint → SonarQube scan + quality gate → Pest tests with coverage. Fails fast on lint or test failures.

@@ -13,18 +13,29 @@ Errors (exit code 1):
   - every bundle path referenced in SKILL.md exists
   - scripts/ files compile (via the config `compilers` map)
   - no embedded secrets (API keys, tokens, passwords, private keys)
+  - skills are authored in English — Spanish prose in frontmatter or body is a
+    hard error (proper-noun labels inside **bold** / "quotes" / `code` /
+    blockquotes are allowed, since they name user-domain artifacts or are
+    verbatim operator-facing dialogue)
 
-Warnings (never break the build):
+Warnings (never break the build unless --strict):
   - SKILL.md over 500 lines (move content to references/)
   - more than 5 uppercase ALWAYS/NEVER/MUST (rules instead of reasons)
   - references/*.md over 300 lines without a table of contents
   - script extension with no registered compiler
   - possible eval overfitting: identifiers shared by evals/ and SKILL.md
+  - description not framed around *when* to use, missing a pushy closure, or
+    missing a scope limit ("Not for ...")
+  - an extra SKILL.md nested in a subdirectory (only one per skill)
+  - scripts/ present but the body never points to an entry-point script
+  - non-imperative phrasing ("the user should", "you should probably")
+  - no examples or fenced code blocks in the body
 
 Usage:
     python3 tools/lint_skills.py                 # all skills
     python3 tools/lint_skills.py skills/foo ...  # specific skills
     python3 tools/lint_skills.py --json          # machine-readable, for CI
+    python3 tools/lint_skills.py --strict        # warnings become failures
 """
 from __future__ import annotations
 
@@ -355,6 +366,170 @@ def check_overfitting(skill_dir, skill_md_text):
 
 
 # ---------------------------------------------------------------------------
+# Description quality / structure / style
+# (the best-practices checklist §1-§3, merged from the former
+# scripts/lint_skill.py so there is a single skill linter)
+# ---------------------------------------------------------------------------
+
+PUSHY_PATTERNS = [
+    r"use it whenever", r"use it any time", r"trigger\s*:", r"trigger when",
+    r"even if (just|loosely|phrased|the user|they)", r"even loosely",
+]
+SCOPE_LIMIT_PATTERNS = [r"\bnot for\b", r"\bskip\b", r"\bdo not use\b", r"\bdon't use\b"]
+WHEN_PATTERNS = [r"\bwhen\b", r"\btrigger\b", r"\buse it\b", r"\buse this\b"]
+
+
+def check_description_quality(desc):
+    if not desc:
+        return []
+    out = []
+    low = desc.lower()
+    if not any(re.search(p, low) for p in WHEN_PATTERNS):
+        out.append(finding("warning", "description-when",
+                           "no *when-to-use* framing — say WHEN to trigger, not HOW to run",
+                           "SKILL.md", 1))
+    if not any(re.search(p, low) for p in PUSHY_PATTERNS):
+        out.append(finding("warning", "description-trigger",
+                           'missing pushy closure (e.g. "use it whenever ...")', "SKILL.md", 1))
+    if not any(re.search(p, low) for p in SCOPE_LIMIT_PATTERNS):
+        out.append(finding("warning", "description-scope",
+                           'missing scope limit (e.g. "Not for X — that\'s Y")', "SKILL.md", 1))
+    return out
+
+
+def check_extra_skill_md(skill_dir):
+    out = []
+    for root, dirnames, files in os.walk(skill_dir):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".")]
+        if root == skill_dir:
+            continue
+        if "SKILL.md" in files:
+            rel = os.path.relpath(os.path.join(root, "SKILL.md"), skill_dir)
+            out.append(finding("warning", "structure",
+                               f"extra SKILL.md at {rel} — only one SKILL.md per skill "
+                               "(move to references/)", rel))
+    return out
+
+
+def check_scripts_delegation(skill_dir, body):
+    scripts_dir = os.path.join(skill_dir, "scripts")
+    if not os.path.isdir(scripts_dir):
+        return []
+    # `_`-prefixed modules (e.g. _lib.mjs) are internal helpers imported by the
+    # other scripts, not entry points the body invokes — exclude them.
+    scripts = [
+        f for f in os.listdir(scripts_dir)
+        if os.path.isfile(os.path.join(scripts_dir, f))
+        and not f.startswith(".") and not f.startswith("_")
+    ]
+    if not scripts:
+        return []
+    body_low = body.lower()
+    unused = [s for s in scripts if s.lower() not in body_low]
+    if not unused:
+        return []
+    return [finding("warning", "scripts-delegation",
+                    f"scripts/ present but body never points to: {', '.join(unused)}",
+                    "SKILL.md")]
+
+
+NON_IMPERATIVE_PATTERNS = [
+    r"\bthe user should\b", r"\bthe user must\b", r"\byou should probably\b",
+]
+
+
+def check_imperative_phrasing(body):
+    low = body.lower()
+    hits = []
+    for pat in NON_IMPERATIVE_PATTERNS:
+        for m in re.finditer(pat, low):
+            line = low.count("\n", 0, m.start()) + 1
+            hits.append((line, m.group(0)))
+    if not hits:
+        return []
+    shown = ", ".join(f"L{ln}:'{txt}'" for ln, txt in hits[:3])
+    more = f" (+{len(hits) - 3} more)" if len(hits) > 3 else ""
+    return [finding("warning", "imperative-phrasing",
+                    f"non-imperative phrasing — {shown}{more}", "SKILL.md")]
+
+
+def check_examples(body):
+    if "```" in body or re.search(r"(?im)^#{1,4}\s+(example|examples)\b", body):
+        return []
+    return [finding("warning", "examples",
+                    "no examples or fenced code blocks — add at least one Input/Output anchor",
+                    "SKILL.md")]
+
+
+# ---------------------------------------------------------------------------
+# Language: skills must be authored in English (hard error)
+# ---------------------------------------------------------------------------
+
+# Spanish-only markers: characters extremely unlikely in English prose plus a
+# small list of common Spanish words we'd never write in English.
+SPANISH_CHAR_RE = re.compile(r"[ñÑ¿¡]")
+SPANISH_WORD_RE = re.compile(
+    r"\b("
+    r"para|pero|porque|cuando|cómo|como|donde|dónde|"
+    r"siempre|nunca|también|tambien|aunque|"
+    r"debe|debes|deber[áa]|deber[íi]a|tiene que|"
+    r"usuario|usuaria|"
+    r"úsala|úsalo|usala|usalo|"
+    r"este|esta|estos|estas|"
+    r"acción|accion|acciones|"
+    r"módulo|modulo|módulos|modulos|"
+    r"flujo|flujos|paso|pasos|proyecto|proyectos"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def _strip_code(text):
+    # Drop content where Spanish tokens are legitimate references (not prose):
+    # fenced/inline code, markdown emphasis (proper-noun labels), quoted strings,
+    # and blockquote lines (verbatim operator-facing dialogue). Newlines are
+    # preserved so reported line numbers stay correct.
+    def blank(m):
+        return re.sub(r"[^\n]", " ", m.group(0))
+    text = re.sub(r"```.*?```", blank, text, flags=re.S)
+    text = re.sub(r"`[^`]*`", blank, text)
+    text = re.sub(r"\*\*[^*\n]+\*\*", blank, text)
+    text = re.sub(r"(?<!\*)\*[^*\n]+\*(?!\*)", blank, text)
+    text = re.sub(r"\"[^\"\n]+\"", blank, text)
+    text = re.sub(r"(?m)^[ \t]*>.*$", blank, text)
+    return text
+
+
+def _spanish_hits(text):
+    text = _strip_code(text)
+    hits = []
+    for rx in (SPANISH_CHAR_RE, SPANISH_WORD_RE):
+        for m in rx.finditer(text):
+            line = text.count("\n", 0, m.start()) + 1
+            hits.append((line, m.group(0)))
+    return hits
+
+
+def check_english_only(fm_text, body):
+    out = []
+    fm_hits = _spanish_hits(fm_text or "")
+    if fm_hits:
+        shown = ", ".join(f"'{t}'" for _, t in fm_hits[:3])
+        more = f" (+{len(fm_hits) - 3} more)" if len(fm_hits) > 3 else ""
+        out.append(finding("error", "language",
+                           f"frontmatter contains non-English content — {shown}{more}",
+                           "SKILL.md", 1))
+    body_hits = _spanish_hits(body or "")
+    if body_hits:
+        shown = ", ".join(f"L{ln}:'{t}'" for ln, t in body_hits[:3])
+        more = f" (+{len(body_hits) - 3} more)" if len(body_hits) > 3 else ""
+        out.append(finding("error", "language",
+                           f"body contains non-English content — {shown}{more}",
+                           "SKILL.md", body_hits[0][0]))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Orchestration
 # ---------------------------------------------------------------------------
 
@@ -365,6 +540,10 @@ def lint_skill(skill_dir, compilers, lint_policy=None):
         return [finding("error", "structure", "no SKILL.md in skill directory")]
     text = _read(skill_md)
     fm, body, fm_error = parse_frontmatter(text)
+    fm_match = FRONTMATTER_RE.match(text)
+    raw_fm = fm_match.group(1) if fm_match else ""
+    desc = fm.get("description") if isinstance(fm, dict) else None
+    desc = desc.strip() if isinstance(desc, str) else ""
 
     findings = []
     findings += check_frontmatter(skill_dir, fm or {}, fm_error,
@@ -376,6 +555,12 @@ def lint_skill(skill_dir, compilers, lint_policy=None):
     findings += check_imperative_density(body)
     findings += check_reference_tocs(skill_dir)
     findings += check_overfitting(skill_dir, text)
+    findings += check_description_quality(desc)
+    findings += check_extra_skill_md(skill_dir)
+    findings += check_scripts_delegation(skill_dir, body)
+    findings += check_imperative_phrasing(body)
+    findings += check_examples(body)
+    findings += check_english_only(raw_fm, body)
     return findings
 
 
@@ -385,6 +570,7 @@ def main(argv=None):
     ap.add_argument("skills", nargs="*", help="skill directories (default: discover all under skills/)")
     ap.add_argument("--config", default=None, help="path to skills.config.yml")
     ap.add_argument("--json", action="store_true", help="machine-readable output for CI")
+    ap.add_argument("--strict", action="store_true", help="treat warnings as failures")
     args = ap.parse_args(argv)
 
     config = load_config(args.config)
@@ -419,7 +605,7 @@ def main(argv=None):
                 print(f"      {mark} {f['check']}: {f['message']}{src}")
         print(f"\n{len(report)} skills — {errors} errors, {warnings} warnings")
 
-    return 1 if errors else 0
+    return 1 if errors or (args.strict and warnings) else 0
 
 
 if __name__ == "__main__":

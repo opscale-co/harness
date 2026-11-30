@@ -6,7 +6,7 @@
   "scripts": {
     "prepare": "husky",
     "commitlint": "commitlint --edit",
-    "lint:skills": "python3 scripts/lint_skill.py --all",
+    "lint:skills": "python3 tools/lint_skills.py",
     "validate:skills": "python3 scripts/quick_validate.py skills/*",
     "release": "semantic-release"
   },

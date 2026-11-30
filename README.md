@@ -190,7 +190,7 @@ skills/        → 14 skills (orchestrators — own workflow and user dialogue)
   └─ opscale-{domain,ui,logic}/
        scripts/   → deterministic Node.js generators (.mjs)
        templates/ → mustache-lite PHP templates (.php.tmpl)
-agents/        → 23 agents (execution units — own parallelizable work)
+agents/        → 39 agents (execution units — own parallelizable work)
 ```
 
 Skills manage the sequence, interact with the user, and spawn agents. Agents do the actual work — generating files, running validators, checking gates — in parallel where possible. Agents receive normalized input from the skill and generate code independently.
@@ -360,7 +360,7 @@ All deterministic wrappers — each runs the matching `scripts/generate-*.mjs` a
 | `feature-test-generator` | Yes | Yes | Yes | -- | Actions with real DB, events, side effects |
 | `web-test-generator` | Yes | Yes | Yes | -- | Complete user flow through Nova UI |
 | `support-test-generator` | -- | -- | -- | Yes | Traits, services, helpers, rules, abstracts |
-| `quality-runner` | Yes | Yes | Yes | Yes | PHPStan level 8, Duster, Pest |
+| `quality-runner` | Yes | Yes | Yes | Yes | PHPStan level 9, Duster, Pest |
 
 #### Release
 
