@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_widget" targetNamespace="http://opscale.co/bpmn">
+  <bpmn:process id="proc_widget" isExecutable="false">
+    <bpmn:documentation>{"module":"Widget","standard":"none"}</bpmn:documentation>
+    <bpmn:startEvent id="start_01" name="An operator needs to register and activate a new widget">
+      <bpmn:outgoing>flow_004</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:endEvent id="end_01" name="Widget is active">
+      <bpmn:incoming>flow_005</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="sub_SP_01" name="SP-01 Widget lifecycle">
+      <bpmn:incoming>flow_004</bpmn:incoming>
+      <bpmn:outgoing>flow_005</bpmn:outgoing>
+      <bpmn:startEvent id="sub_SP_01_start" name="Inicio">
+        <bpmn:outgoing>flow_001</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:serviceTask id="op_SP_01_01_C01" name="create widget">
+        <bpmn:documentation>{"type":"crud","code":"SP-01-01-C01","entity":"widget","action":"create","step":"SP-01-01","subprocess":"Widget lifecycle"}</bpmn:documentation>
+        <bpmn:incoming>flow_001</bpmn:incoming>
+        <bpmn:outgoing>flow_002</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:businessRuleTask id="op_SP_01_02_L01" name="Activate widget">
+        <bpmn:documentation>{"type":"logic","code":"SP-01-02-L01","id":"activate-widget","step":"SP-01-02","subprocess":"Widget lifecycle","rules":["BR-01"],"operations":[{"code":"SP-01-02-L01-C01","entity":"widget","action":"read"},{"code":"SP-01-02-L01-C02","entity":"widget","action":"update"},{"code":"SP-01-02-L01-O01","content":"activated widget"}]}</bpmn:documentation>
+        <bpmn:incoming>flow_002</bpmn:incoming>
+        <bpmn:outgoing>flow_003</bpmn:outgoing>
+      </bpmn:businessRuleTask>
+      <bpmn:endEvent id="sub_SP_01_end" name="Fin">
+        <bpmn:incoming>flow_003</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="flow_001" sourceRef="sub_SP_01_start" targetRef="op_SP_01_01_C01" />
+      <bpmn:sequenceFlow id="flow_002" sourceRef="op_SP_01_01_C01" targetRef="op_SP_01_02_L01" />
+      <bpmn:sequenceFlow id="flow_003" sourceRef="op_SP_01_02_L01" targetRef="sub_SP_01_end" />
+    </bpmn:subProcess>
+    <bpmn:sequenceFlow id="flow_004" sourceRef="start_01" targetRef="sub_SP_01" />
+    <bpmn:sequenceFlow id="flow_005" sourceRef="sub_SP_01" targetRef="end_01" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_proc_widget">
+    <bpmndi:BPMNPlane id="BPMNPlane_proc_widget" bpmnElement="proc_widget">
+      <bpmndi:BPMNShape id="start_01_di" bpmnElement="start_01">
+        <dc:Bounds x="60" y="302" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_01_di" bpmnElement="end_01">
+        <dc:Bounds x="763" y="302" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sub_SP_01_di" bpmnElement="sub_SP_01" isExpanded="true">
+        <dc:Bounds x="176" y="230" width="507" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sub_SP_01_start_di" bpmnElement="sub_SP_01_start">
+        <dc:Bounds x="216" y="307" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="op_SP_01_01_C01_di" bpmnElement="op_SP_01_01_C01">
+        <dc:Bounds x="297" y="285" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="op_SP_01_02_L01_di" bpmnElement="op_SP_01_02_L01">
+        <dc:Bounds x="452" y="285" width="110" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sub_SP_01_end_di" bpmnElement="sub_SP_01_end">
+        <dc:Bounds x="607" y="307" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow_001_di" bpmnElement="flow_001">
+        <di:waypoint x="252" y="325" />
+        <di:waypoint x="297" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_002_di" bpmnElement="flow_002">
+        <di:waypoint x="407" y="325" />
+        <di:waypoint x="452" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_003_di" bpmnElement="flow_003">
+        <di:waypoint x="562" y="325" />
+        <di:waypoint x="607" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_004_di" bpmnElement="flow_004">
+        <di:waypoint x="96" y="320" />
+        <di:waypoint x="176" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_005_di" bpmnElement="flow_005">
+        <di:waypoint x="683" y="320" />
+        <di:waypoint x="763" y="320" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+

@@ -1,0 +1,37 @@
+{
+  "sipocs": [
+    {
+      "id": "activate-widget",
+      "title": "Activate widget",
+      "description": "Transitions a draft widget to the active status.",
+      "businessRules": [
+        {
+          "code": "BR-01",
+          "text": "A widget may only be activated when it is currently in the draft status."
+        }
+      ],
+      "composes": [],
+      "suppliers": [
+        { "actor": "User", "description": "Requests activation from the widget detail screen." }
+      ],
+      "inputs": [
+        { "name": "Widget id", "source": "User", "type": "identifier", "description": "The widget to activate." }
+      ],
+      "process": [
+        { "operation": "SP-01-02-L01-C01", "description": "Load the draft widget.", "rule": "BR-01" },
+        { "operation": "SP-01-02-L01-C02", "description": "Set the widget status to active.", "rule": "BR-01" },
+        { "operation": "SP-01-02-L01-O01", "description": "Return the activated widget.", "rule": "BR-01" }
+      ],
+      "outputs": [
+        { "name": "Activated widget", "consumer": "User", "type": "widget", "description": "The widget now in the active status." }
+      ],
+      "customers": [
+        { "actor": "User", "description": "Sees the widget become active." }
+      ],
+      "failureModes": {
+        "soft": ["The widget is not in the draft status."],
+        "hard": ["The widget does not exist."]
+      }
+    }
+  ]
+}

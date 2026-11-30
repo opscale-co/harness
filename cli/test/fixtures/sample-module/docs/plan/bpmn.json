@@ -1,0 +1,52 @@
+{
+  "operations": {
+    "SP-01": {
+      "SP-01-01": [
+        {
+          "type": "crud",
+          "code": "SP-01-01-C01",
+          "position": 1,
+          "entity": "widget",
+          "action": "create",
+          "description": "Register the new widget as a draft with its lines."
+        }
+      ],
+      "SP-01-02": [
+        {
+          "type": "logic",
+          "code": "SP-01-02-L01",
+          "position": 1,
+          "id": "activate-widget",
+          "rules": ["BR-01"],
+          "description": "Transition a draft widget to the active status.",
+          "operations": [
+            {
+              "type": "crud",
+              "code": "SP-01-02-L01-C01",
+              "entity": "widget",
+              "action": "read",
+              "description": "Load the draft widget."
+            },
+            {
+              "type": "crud",
+              "code": "SP-01-02-L01-C02",
+              "entity": "widget",
+              "action": "update",
+              "description": "Set the widget status to active."
+            },
+            {
+              "type": "output",
+              "code": "SP-01-02-L01-O01",
+              "content": "activated widget",
+              "description": "Return the activated widget."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "events": [
+    { "type": "start", "name": "An operator needs to register and activate a new widget" },
+    { "type": "end", "name": "Widget is active" }
+  ]
+}

@@ -14,7 +14,15 @@ opscale status [--json]
 opscale next
 opscale begin <stage>
 opscale gate <stage>
+opscale graph resolve [--dir=docs/plan] [--stdout]
 ```
+
+`graph resolve` writes `docs/plan/graph.resolved.json` — a deterministic
+projection of `graph.json` into a flat nodes + typed-edges graph with content
+inlined, adding entity / business-rule / scenario nodes and `contains` /
+`reads` / `writes` / `governed_by` / `verified_by` edges. `graph.json` stays the
+source of truth. The contract is `cli/schema/graph.resolved.schema.json`; a tiny
+valid Plan fixture lives at `cli/test/fixtures/sample-module/`.
 
 - **init** — creates `.opscale/` (state + config + runs), detects the project
   type (override with `--type`).

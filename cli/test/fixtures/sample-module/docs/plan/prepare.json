@@ -1,0 +1,40 @@
+{
+  "scenarios": [
+    {
+      "subprocess": "SP-01",
+      "title": "Activate a draft widget",
+      "given": {
+        "widget": {
+          "code": "W-001",
+          "name": "Test widget",
+          "status": "draft"
+        },
+        "widget-line": {
+          "quantity": 3
+        }
+      },
+      "when": [
+        { "op": "SP-01-01-C01" },
+        { "op": "SP-01-02-L01", "logic": "activate-widget" }
+      ],
+      "then": {
+        "intermediate": [
+          {
+            "name": "status",
+            "value": "active",
+            "producedBy": "SP-01-02-L01",
+            "rule": "BR-01"
+          }
+        ],
+        "expected": [
+          {
+            "name": "Widget status",
+            "value": "active",
+            "entity": "widget",
+            "column": "status"
+          }
+        ]
+      }
+    }
+  ]
+}

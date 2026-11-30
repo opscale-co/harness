@@ -1,0 +1,7 @@
+flowchart TD
+%% module: ops/widget
+  t0(["An operator needs to register and activate a new widget"]) --> s01_01
+  subgraph sp01 ["SP-01 Widget lifecycle"]
+    s01_01["01) Register widget"]
+    s01_01 --> s01_02["02) Activate widget"]
+  end

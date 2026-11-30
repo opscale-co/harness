@@ -1,0 +1,47 @@
+{
+  "module": {
+    "ref": "process.json#/module"
+  },
+  "subprocesses": [
+    {
+      "id": "SP-01",
+      "ref": "process.json#/subprocesses/0",
+      "steps": [
+        {
+          "id": "SP-01-01",
+          "ref": "process.json#/subprocesses/0/steps/0",
+          "operations": [
+            {
+              "id": "SP-01-01-C01",
+              "ref": "bpmn.json#/operations/SP-01/SP-01-01/0"
+            }
+          ]
+        },
+        {
+          "id": "SP-01-02",
+          "ref": "process.json#/subprocesses/0/steps/1",
+          "operations": [
+            {
+              "id": "SP-01-02-L01",
+              "ref": "bpmn.json#/operations/SP-01/SP-01-02/0",
+              "operations": [
+                {
+                  "id": "SP-01-02-L01-C01",
+                  "ref": "bpmn.json#/operations/SP-01/SP-01-02/0/operations/0"
+                },
+                {
+                  "id": "SP-01-02-L01-C02",
+                  "ref": "bpmn.json#/operations/SP-01/SP-01-02/0/operations/1"
+                },
+                {
+                  "id": "SP-01-02-L01-O01",
+                  "ref": "bpmn.json#/operations/SP-01/SP-01-02/0/operations/2"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

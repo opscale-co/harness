@@ -10,6 +10,7 @@ import {
   emptyState, loadState, saveState, stageStatus, refreshStale, stageHash, firstUnsealed,
 } from './state.mjs';
 import { runGate } from './gate.mjs';
+import { resolveGraph, validateResolved } from './resolve.mjs';
 
 const DEFAULT_PROTECTED = [
   'src/Models/**', 'app/Models/**',
@@ -222,6 +223,42 @@ function cmdGate(args) {
   return 0;
 }
 
+function planDirFrom(flags) {
+  if (flags.dir) return path.resolve(flags.dir);
+  const root = resolveProjectRoot(rootFrom(flags));
+  return paths(root).planDir;
+}
+
+function cmdGraph(args) {
+  const { flags, rest } = parseFlags(args);
+  const sub = rest[0];
+  if (sub !== 'resolve') {
+    console.error('usage: opscale graph resolve [--dir=docs/plan] [--stdout]');
+    return 2;
+  }
+  const planDir = planDirFrom(flags);
+  if (!fs.existsSync(path.join(planDir, 'graph.json'))) {
+    console.error(`no graph.json in ${planDir} — run the Plan up to opscale-graph first`);
+    return 1;
+  }
+  const resolved = resolveGraph(planDir);
+  const { errors, warnings } = validateResolved(resolved);
+  for (const w of warnings) console.error(`warning: ${w}`);
+  if (errors.length) {
+    for (const e of errors) console.error(`error: ${e}`);
+    console.error(`graph.resolved is invalid (${errors.length} error(s))`);
+    return 1;
+  }
+  const json = JSON.stringify(resolved, null, 2) + '\n';
+  if (flags.stdout) {
+    process.stdout.write(json);
+  } else {
+    fs.writeFileSync(path.join(planDir, 'graph.resolved.json'), json);
+    console.log(`✓ wrote graph.resolved.json — ${resolved.nodes.length} nodes, ${resolved.edges.length} edges`);
+  }
+  return 0;
+}
+
 function printHelp() {
   console.log(`opscale — Opscale harness stage controller
 
@@ -231,6 +268,7 @@ Usage:
   opscale next
   opscale begin <stage>
   opscale gate <stage>
+  opscale graph resolve [--dir=docs/plan] [--stdout]
 
 A stage opens with \`begin\` (refused if an earlier stage is not sealed), and
 seals with \`gate\` (runs the stage's deterministic validator, then hashes its
@@ -247,6 +285,7 @@ export async function main(argv) {
       case 'next': return cmdNext(rest);
       case 'begin': return cmdBegin(rest);
       case 'gate': return cmdGate(rest);
+      case 'graph': return cmdGraph(rest);
       case undefined:
       case 'help':
       case '-h':

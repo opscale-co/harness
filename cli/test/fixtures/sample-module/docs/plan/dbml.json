@@ -1,0 +1,56 @@
+{
+  "prefix": "WID",
+  "standards": {
+    "modeling": "none",
+    "notes": "Trivial widget module: a widget aggregate root with its lines, moved from draft to active by a status transition."
+  },
+  "enums": [
+    {
+      "code": "widget_status",
+      "name": "Widget status",
+      "values": [
+        { "value": "draft", "description": "Registered but not yet usable." },
+        { "value": "active", "description": "Activated and available for use." }
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "code": "widget",
+      "name": "Widget",
+      "description": "The widget aggregate root.",
+      "fields": [
+        { "code": "id", "type": "identifier", "description": "Primary key." },
+        { "code": "code", "type": "code", "description": "Human-facing widget code." },
+        { "code": "name", "type": "name", "description": "Display name of the widget." },
+        { "code": "status", "enum": "widget_status", "default": "draft", "calculated": true, "description": "Lifecycle status, set by the activation logic." }
+      ],
+      "permissions": {
+        "create": "true",
+        "update": "true",
+        "delete": "status = draft"
+      },
+      "relationships": [
+        { "type": "has_many", "target": "widget-line", "description": "A widget owns its lines." }
+      ]
+    },
+    {
+      "code": "widget-line",
+      "name": "Widget Line",
+      "description": "A line item that belongs to a widget.",
+      "fields": [
+        { "code": "id", "type": "identifier", "description": "Primary key." },
+        { "code": "widget_id", "foreignKey": "widget", "description": "Owning widget." },
+        { "code": "quantity", "type": "quantity", "description": "Number of units on this line." }
+      ],
+      "permissions": {
+        "create": "true",
+        "update": "true",
+        "delete": "true"
+      },
+      "relationships": [
+        { "type": "belongs_to", "target": "widget", "field": "widget_id", "description": "The widget this line belongs to." }
+      ]
+    }
+  ]
+}

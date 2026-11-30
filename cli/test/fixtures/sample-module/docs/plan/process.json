@@ -1,0 +1,28 @@
+{
+  "module": {
+    "software": "Opscale ERP",
+    "domain": "ops",
+    "subdomain": "ops/widget"
+  },
+  "subprocesses": [
+    {
+      "code": "SP-01",
+      "name": "Widget lifecycle",
+      "description": "Register a widget and move it from draft to active.",
+      "trigger": "An operator needs to register and activate a new widget",
+      "endsWith": "—",
+      "steps": [
+        {
+          "code": "SP-01-01",
+          "title": "Register widget",
+          "description": "Capture the new widget as a draft record with its lines."
+        },
+        {
+          "code": "SP-01-02",
+          "title": "Activate widget",
+          "description": "Transition the draft widget to the active status."
+        }
+      ]
+    }
+  ]
+}

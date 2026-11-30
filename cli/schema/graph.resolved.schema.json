@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opscale.co/schema/graph.resolved.json",
+  "title": "graph.resolved.json",
+  "description": "Deterministic projection of graph.json: a flat nodes + typed-edges graph with content inlined, plus entity / business-rule / scenario nodes. Produced by `opscale graph resolve`; graph.json stays the source of truth. Structural validation lives in cli/lib/resolve.mjs (validateResolved); this schema is the documented contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["module", "nodes", "edges"],
+  "properties": {
+    "module": {
+      "type": "object",
+      "required": ["id", "ref"],
+      "properties": {
+        "id": { "type": "string" },
+        "ref": { "type": "string", "const": "process.json#/module" }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "ref"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "enum": ["module", "subprocess", "step", "operation", "entity", "business-rule", "scenario"]
+          },
+          "opType": { "enum": ["crud", "logic", "output"] },
+          "title": { "type": "string" },
+          "ref": { "type": "string", "description": "JSON Pointer into the owning Plan artifact" },
+          "data": { "description": "the inlined content dereferenced from `ref`" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "type"],
+        "properties": {
+          "from": { "type": "string", "description": "a node id" },
+          "to": { "type": "string", "description": "a node id" },
+          "type": {
+            "enum": ["contains", "reads", "writes", "governed_by", "verified_by", "implemented_by", "tested_by"],
+            "description": "implemented_by / tested_by are added after Generate (Fase 3)"
+          }
+        }
+      }
+    }
+  }
+}

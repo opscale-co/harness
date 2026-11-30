@@ -1,0 +1,64 @@
+//=====================================
+// PROJECT
+//=====================================
+
+Project Widget {
+  database_type: 'MySQL'
+
+  Note: '''
+  # Subdomain: Widget
+  Source spec: ops/widget/process.txt
+  Modeling standard: none
+
+  Trivial widget module: a widget aggregate root with its lines, moved from draft to active by a status transition.
+
+  ## Bounded Context
+  - Core entities: widget, widget_line
+  '''
+}
+
+//=====================================
+// ENUMS
+//=====================================
+
+Enum widget_status {
+  draft  [note: 'Registered but not yet usable.']
+  active [note: 'Activated and available for use.']
+}
+
+//=====================================
+// TABLES
+//=====================================
+
+Table widget {
+  id          identifier    [pk, note: 'ULID generado en la aplicación']
+  code        code          [not null, note: 'Human-facing widget code.']
+  name        name          [not null, note: 'Display name of the widget.']
+  status      widget_status [not null, default: 'draft', note: 'Lifecycle status, set by the activation logic. (calculado: derivado, no capturado)']
+  created_at  timestamp     [not null]
+  updated_at  timestamp     [not null]
+
+  indexes {
+    status [name: 'idx_widget_status']
+  }
+
+  Note: '''
+  widget — The widget aggregate root.
+  '''
+}
+
+Table widget_line {
+  id          identifier [pk, note: 'ULID generado en la aplicación']
+  widget_id   identifier [ref: > widget.id, not null, note: 'Owning widget.']
+  quantity    quantity   [not null, note: 'Number of units on this line.']
+  created_at  timestamp  [not null]
+  updated_at  timestamp  [not null]
+
+  indexes {
+    widget_id [name: 'idx_widget_line_widget_id']
+  }
+
+  Note: '''
+  widget-line — A line item that belongs to a widget.
+  '''
+}

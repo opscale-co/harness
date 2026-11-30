@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget — module graph</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:#f6f7f9;--fg:#1a1d24;--muted:#5b6472;--line:#d9dde4;--card:#ffffff;
+  --sp:#2563eb;--step:#0e7490;--crud:#15803d;--logic:#9333ea;--output:#b45309;
+  --entity:#0f766e;--accent:#334155;}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1115;--fg:#e6e9ef;--muted:#9aa4b2;--line:#2a2f3a;--card:#171a21;
+  --sp:#60a5fa;--step:#22d3ee;--crud:#4ade80;--logic:#c084fc;--output:#fbbf24;
+  --entity:#2dd4bf;--accent:#cbd5e1;}}
+:root[data-theme=dark]{
+  --bg:#0f1115;--fg:#e6e9ef;--muted:#9aa4b2;--line:#2a2f3a;--card:#171a21;
+  --sp:#60a5fa;--step:#22d3ee;--crud:#4ade80;--logic:#c084fc;--output:#fbbf24;
+  --entity:#2dd4bf;--accent:#cbd5e1;}
+:root[data-theme=light]{
+  --bg:#f6f7f9;--fg:#1a1d24;--muted:#5b6472;--line:#d9dde4;--card:#ffffff;
+  --sp:#2563eb;--step:#0e7490;--crud:#15803d;--logic:#9333ea;--output:#b45309;
+  --entity:#0f766e;--accent:#334155;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+.wrap{max-width:900px;margin:0 auto;padding:24px 18px 80px}
+header h1{margin:0 0 2px;font-size:20px}
+header p{margin:0 0 20px;color:var(--muted);font-size:13px}
+.tree{display:flex;flex-direction:column;gap:8px}
+.children{display:none;flex-direction:column;gap:8px;margin:8px 0 2px 20px;
+  padding-left:14px;border-left:2px solid var(--line)}
+.card.open>.children{display:flex}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--card);
+  overflow:hidden}
+.card-head{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;
+  user-select:none}
+.card-head:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.card.leaf>.card-head{cursor:default}
+.twisty{width:14px;flex:0 0 14px;color:var(--muted);transition:transform .15s;font-size:11px}
+.card.open>.card-head .twisty{transform:rotate(90deg)}
+.card.leaf>.card-head .twisty{visibility:hidden}
+.badge{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  padding:3px 6px;border-radius:5px;color:#fff;white-space:nowrap}
+.ttl{font-weight:600}
+.sub{color:var(--muted);font-size:13px;font-weight:400}
+.kind{margin-left:auto;font-size:11px;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.04em}
+.card-module>.card-head .badge{background:var(--accent)}
+.card-subprocess>.card-head .badge{background:var(--sp)}
+.card-step>.card-head .badge{background:var(--step)}
+.op-crud>.card-head .badge{background:var(--crud)}
+.op-logic>.card-head .badge{background:var(--logic)}
+.op-output>.card-head .badge{background:var(--output)}
+.card-entity{border-color:var(--entity)}
+.card-entity>.card-head .badge{background:var(--entity)}
+.card-logic{border-color:var(--logic)}
+.card-logic>.card-head .badge{background:var(--logic)}
+.detail{padding:4px 14px 14px;font-size:13px}
+.detail h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--muted)}
+.detail p{margin:4px 0}
+.detail ul{margin:4px 0;padding-left:18px}
+table.fields{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+table.fields th,table.fields td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);
+  vertical-align:top}
+table.fields th{color:var(--muted);font-weight:600}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.toolbar{display:flex;gap:8px;margin-bottom:16px}
+button.tb{font:inherit;font-size:12px;padding:6px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
+button.tb:hover{border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Widget — module graph</h1>
+<p>ops/widget · ops · Opscale ERP — interactive projection of graph.json</p>
+</header>
+<div class="toolbar">
+<button class="tb" id="expand" type="button">Expand all</button>
+<button class="tb" id="collapse" type="button">Collapse all</button>
+</div>
+<div class="tree" id="tree">
+<div class="card card-module"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">MODULE</span><span class="ttl">Widget <span class="sub">ops · Opscale ERP</span></span><span class="kind">module</span></div><div class="children"><div class="card card-subprocess"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01</span><span class="ttl">Widget lifecycle</span><span class="kind">subprocess</span></div><div class="children"><div class="detail"><p>Register a widget and move it from draft to active.</p></div><div class="card card-step"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-01</span><span class="ttl">Register widget <span class="sub">Capture the new widget as a draft record with its lines.</span></span><span class="kind">step</span></div><div class="children"><div class="card op-crud"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-01-C01</span><span class="ttl">create widget <span class="sub">Register the new widget as a draft with its lines.</span></span><span class="kind">crud</span></div><div class="children"><div class="card card-entity"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">widget</span><span class="ttl">Widget <span class="sub">widget</span></span><span class="kind">entity</span></div><div class="children"><div class="detail"><p>The widget aggregate root.</p><h4>Fields</h4><table class="fields"><tr><th>Field</th><th>Type</th><th>Null</th><th>Description</th></tr><tr><td><code>id</code></td><td><code>identifier</code></td><td>no</td><td>Primary key.</td></tr><tr><td><code>code</code></td><td><code>code</code></td><td>no</td><td>Human-facing widget code.</td></tr><tr><td><code>name</code></td><td><code>name</code></td><td>no</td><td>Display name of the widget.</td></tr><tr><td><code>status</code></td><td><code>enum widget_status</code></td><td>no</td><td>Lifecycle status, set by the activation logic.</td></tr></table></div></div></div></div></div></div></div><div class="card card-step"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-02</span><span class="ttl">Activate widget <span class="sub">Transition the draft widget to the active status.</span></span><span class="kind">step</span></div><div class="children"><div class="card op-logic"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-02-L01</span><span class="ttl">activate-widget <span class="sub">[BR-01]</span></span><span class="kind">logic</span></div><div class="children"><div class="card card-logic"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">activate-widget</span><span class="ttl">Activate widget <span class="sub">SIPOC</span></span><span class="kind">logic</span></div><div class="children"><div class="detail"><p>Transitions a draft widget to the active status.</p><h4>Inputs</h4><ul><li><code>Widget id</code> <span class="sub">identifier</span> — The widget to activate.</li></ul><h4>Process</h4><ul><li><code>SP-01-02-L01-C01</code> — Load the draft widget. <span class="sub">[BR-01]</span></li><li><code>SP-01-02-L01-C02</code> — Set the widget status to active. <span class="sub">[BR-01]</span></li><li><code>SP-01-02-L01-O01</code> — Return the activated widget. <span class="sub">[BR-01]</span></li></ul><h4>Outputs</h4><ul><li><code>Activated widget</code> <span class="sub">widget</span> — The widget now in the active status.</li></ul><h4>Business rules</h4><ul><li><code>BR-01</code> — A widget may only be activated when it is currently in the draft status.</li></ul><h4>Soft failures</h4><ul><li>The widget is not in the draft status.</li></ul><h4>Hard failures</h4><ul><li>The widget does not exist.</li></ul></div></div></div><div class="card op-crud"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-02-L01-C01</span><span class="ttl">read widget <span class="sub">Load the draft widget.</span></span><span class="kind">crud</span></div><div class="children"><div class="card card-entity"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">widget</span><span class="ttl">Widget <span class="sub">widget</span></span><span class="kind">entity</span></div><div class="children"><div class="detail"><p>The widget aggregate root.</p><h4>Fields</h4><table class="fields"><tr><th>Field</th><th>Type</th><th>Null</th><th>Description</th></tr><tr><td><code>id</code></td><td><code>identifier</code></td><td>no</td><td>Primary key.</td></tr><tr><td><code>code</code></td><td><code>code</code></td><td>no</td><td>Human-facing widget code.</td></tr><tr><td><code>name</code></td><td><code>name</code></td><td>no</td><td>Display name of the widget.</td></tr><tr><td><code>status</code></td><td><code>enum widget_status</code></td><td>no</td><td>Lifecycle status, set by the activation logic.</td></tr></table></div></div></div></div></div><div class="card op-crud"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-02-L01-C02</span><span class="ttl">update widget <span class="sub">Set the widget status to active.</span></span><span class="kind">crud</span></div><div class="children"><div class="card card-entity"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">widget</span><span class="ttl">Widget <span class="sub">widget</span></span><span class="kind">entity</span></div><div class="children"><div class="detail"><p>The widget aggregate root.</p><h4>Fields</h4><table class="fields"><tr><th>Field</th><th>Type</th><th>Null</th><th>Description</th></tr><tr><td><code>id</code></td><td><code>identifier</code></td><td>no</td><td>Primary key.</td></tr><tr><td><code>code</code></td><td><code>code</code></td><td>no</td><td>Human-facing widget code.</td></tr><tr><td><code>name</code></td><td><code>name</code></td><td>no</td><td>Display name of the widget.</td></tr><tr><td><code>status</code></td><td><code>enum widget_status</code></td><td>no</td><td>Lifecycle status, set by the activation logic.</td></tr></table></div></div></div></div></div><div class="card op-output leaf"><div class="card-head" role="button" tabindex="0" aria-expanded="false"><span class="twisty">▶</span><span class="badge">SP-01-02-L01-O01</span><span class="ttl">activated widget <span class="sub">Return the activated widget.</span></span><span class="kind">output</span></div></div></div></div></div></div></div></div></div></div>
+</div>
+</div>
+<script>
+(function(){
+  var tree=document.getElementById('tree');
+  function toggle(head){
+    var card=head.parentElement;
+    if(card.classList.contains('leaf'))return;
+    var open=card.classList.toggle('open');
+    head.setAttribute('aria-expanded',open?'true':'false');
+  }
+  tree.addEventListener('click',function(e){
+    var head=e.target.closest('.card-head');
+    if(head&&tree.contains(head))toggle(head);
+  });
+  tree.addEventListener('keydown',function(e){
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    var head=e.target.closest('.card-head');
+    if(head&&tree.contains(head)){e.preventDefault();toggle(head);}
+  });
+  function setAll(open){
+    tree.querySelectorAll('.card').forEach(function(c){
+      if(c.classList.contains('leaf'))return;
+      c.classList.toggle('open',open);
+      var h=c.querySelector(':scope>.card-head');
+      if(h)h.setAttribute('aria-expanded',open?'true':'false');
+    });
+  }
+  document.getElementById('expand').addEventListener('click',function(){setAll(true);});
+  document.getElementById('collapse').addEventListener('click',function(){setAll(false);});
+})();
+</script>
+</body>
+</html>
