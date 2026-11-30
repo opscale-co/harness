@@ -1,0 +1,22 @@
+[
+  { "query": "run the improvement loop", "should_trigger": true },
+  { "query": "update the playbooks from this week's feedback", "should_trigger": true },
+  { "query": "reflect on the gate failures and curate the skill playbooks", "should_trigger": true },
+  { "query": "run opscale-improve on the collected signals", "should_trigger": true },
+  { "query": "incorporate the feedback into the skill playbooks", "should_trigger": true },
+  { "query": "weekly skill self-improvement run", "should_trigger": true },
+  { "query": "turn the review findings into playbook lessons", "should_trigger": true },
+  { "query": "corre el lazo de automejora de las skills", "should_trigger": true },
+  { "query": "update the skills from real usage signals, no regression", "should_trigger": true },
+  { "query": "open the improve PR from the collected feedback batch", "should_trigger": true },
+  { "query": "improve the performance of the Widget query", "should_trigger": false },
+  { "query": "run the deep offline skill-rewrite loop on opscale-ui", "should_trigger": false },
+  { "query": "add a feature to the module", "should_trigger": false },
+  { "query": "fix the failing functional eval for opscale-domain", "should_trigger": false },
+  { "query": "rewrite the opscale-logic SKILL.md from scratch", "should_trigger": false },
+  { "query": "generate the domain layer", "should_trigger": false },
+  { "query": "run the technical review on the generated code", "should_trigger": false },
+  { "query": "configure the release pipeline", "should_trigger": false },
+  { "query": "record feedback that the dates should be filterable", "should_trigger": false },
+  { "query": "collect the test coverage report", "should_trigger": false }
+]
