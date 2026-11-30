@@ -17,6 +17,8 @@ Errors (exit code 1):
     hard error (proper-noun labels inside **bold** / "quotes" / `code` /
     blockquotes are allowed, since they name user-domain artifacts or are
     verbatim operator-facing dialogue)
+  - a references/playbook.md lesson referencing an identifier that also appears
+    in evals/ (the self-improvement loop overfitting to its own tests)
 
 Warnings (never break the build unless --strict):
   - SKILL.md over 500 lines (move content to references/)
@@ -366,6 +368,51 @@ def check_overfitting(skill_dir, skill_md_text):
 
 
 # ---------------------------------------------------------------------------
+# Playbook overfitting: a references/playbook.md lesson must not reference an
+# identifier that appears in evals/ (the self-improvement loop would be tuning
+# the skill to its own held-out tests). Reuses the eval-identifier extraction.
+# ---------------------------------------------------------------------------
+
+def check_playbook_overfit(skill_dir):
+    pb = os.path.join(skill_dir, "references", "playbook.md")
+    evals_dir = os.path.join(skill_dir, "evals")
+    if not (os.path.isfile(pb) and os.path.isdir(evals_dir)):
+        return []
+    try:
+        pb_text = _read(pb, errors="ignore")
+    except OSError:
+        return []
+    stop = _ident_stoplist_for(skill_dir)
+    candidates = {}
+    for path in sorted(iter_bundle_files(evals_dir)):
+        if os.path.splitext(path)[1].lower() not in TEXT_EXTS:
+            continue
+        rel = os.path.relpath(path, skill_dir)
+        try:
+            text = _read(path, errors="ignore")
+        except OSError:
+            continue
+        for m in IDENT_RE.finditer(text):
+            token = m.group(0)
+            if token.lower() in stop or token.lower().startswith(("evals/", "fixtures/")):
+                continue
+            candidates.setdefault(token, (rel, text.count("\n", 0, m.start()) + 1))
+    out = []
+    for token, (eval_file, eval_line) in sorted(candidates.items()):
+        m = re.search(re.escape(token), pb_text)
+        if not m:
+            continue
+        pb_line = pb_text.count("\n", 0, m.start()) + 1
+        out.append(finding("error", "playbook-overfit",
+                           f"'{token}' appears in {eval_file}:{eval_line} and references/playbook.md:{pb_line} — "
+                           "a playbook lesson must not reference an eval identifier",
+                           "references/playbook.md", pb_line))
+        if len(out) >= OVERFIT_REPORT_CAP:
+            break
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Description quality / structure / style
 # (the best-practices checklist §1-§3, merged from the former
 # scripts/lint_skill.py so there is a single skill linter)
@@ -555,6 +602,7 @@ def lint_skill(skill_dir, compilers, lint_policy=None):
     findings += check_imperative_density(body)
     findings += check_reference_tocs(skill_dir)
     findings += check_overfitting(skill_dir, text)
+    findings += check_playbook_overfit(skill_dir)
     findings += check_description_quality(desc)
     findings += check_extra_skill_md(skill_dir)
     findings += check_scripts_delegation(skill_dir, body)

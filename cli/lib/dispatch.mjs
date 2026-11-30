@@ -18,6 +18,8 @@ import { driftCheck, driftStaged } from './drift.mjs';
 import { runReview, writeReview } from './review.mjs';
 import { guardDecision, hookResponse, rootForFile, toPosix, installGuardHook } from './guard.mjs';
 import { graphDiff, newChange, computeDelta, archiveChange, changeDir } from './change.mjs';
+import { addFeedback, syncBatch } from './feedback.mjs';
+import { collect as improveCollect, report as improveReport } from './improve.mjs';
 import { spawnSync } from 'node:child_process';
 
 const DEFAULT_PROTECTED = [
@@ -499,6 +501,62 @@ function cmdChange(args) {
   return 2;
 }
 
+function projectName(root) { return path.basename(path.resolve(root)); }
+
+function cmdFeedback(args) {
+  const { flags, rest } = parseFlags(args);
+  const sub = rest[0];
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const p = paths(root);
+  if (sub === 'add') {
+    const text = rest.slice(1).join(' ').trim();
+    if (!text) { console.error('usage: opscale feedback add "<text>" [--node=ID] [--skill=opscale-ui]'); return 2; }
+    const ev = addFeedback(p, projectName(root), { text, node: flags.node, skill: flags.skill, stage: flags.stage });
+    console.log(`✓ feedback recorded${ev.skill ? ` for ${ev.skill}` : ''}${ev.node ? ` (node ${ev.node})` : ''}`);
+    return 0;
+  }
+  if (sub === 'sync') {
+    const batch = syncBatch(p, projectName(root));
+    if (flags.out) {
+      const dir = path.join(path.resolve(flags.out), projectName(root));
+      fs.mkdirSync(dir, { recursive: true });
+      const day = new Date().toISOString().slice(0, 10);
+      fs.writeFileSync(path.join(dir, `${day}.jsonl`), batch.map((e) => JSON.stringify(e)).join('\n') + '\n');
+      console.log(`✓ synced ${batch.length} sanitized event(s) → ${path.join(flags.out, projectName(root), `${day}.jsonl`)}`);
+    } else {
+      process.stdout.write(batch.map((e) => JSON.stringify(e)).join('\n') + (batch.length ? '\n' : ''));
+    }
+    return 0;
+  }
+  console.error('usage: opscale feedback add|sync');
+  return 2;
+}
+
+function cmdImprove(args) {
+  const { flags, rest } = parseFlags(args);
+  const sub = rest[0];
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const p = paths(root);
+  if (sub === 'collect') {
+    console.log(JSON.stringify(improveCollect(p, projectName(root)), null, 2));
+    return 0;
+  }
+  if (sub === 'report') {
+    const r = improveReport(p);
+    if (flags.json) { console.log(JSON.stringify(r, null, 2)); return 0; }
+    console.log('gate pass-rate by stage:');
+    for (const [stage, rate] of Object.entries(r.gatePassRate)) {
+      console.log(`  ${stage.padEnd(10)} ${(rate * 100).toFixed(0)}% (${r.gatesByStage[stage].passed}/${r.gatesByStage[stage].attempts})`);
+    }
+    console.log(`verify runs: ${r.verifyRuns} · review runs: ${r.reviewRuns} · review findings: ${r.reviewFindings} · feedback: ${r.feedback}`);
+    return 0;
+  }
+  console.error('usage: opscale improve collect|report [--json]');
+  return 2;
+}
+
 function printHelp() {
   console.log(`opscale — Opscale harness stage controller
 
@@ -511,6 +569,8 @@ Usage:
   opscale graph resolve [--dir=docs/plan] [--stdout]
   opscale graph diff --from=<planDir> --to=<planDir> [--stdout]
   opscale change new <slug> | delta | status | archive
+  opscale feedback add "<text>" [--node=ID] [--skill=opscale-ui] | sync [--out=DIR]
+  opscale improve collect | report [--json]
   opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
   opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
   opscale drift [--staged]
@@ -539,6 +599,8 @@ export async function main(argv) {
       case 'review': return cmdReview(rest);
       case 'guard': return cmdGuard();
       case 'change': return cmdChange(rest);
+      case 'feedback': return cmdFeedback(rest);
+      case 'improve': return cmdImprove(rest);
       case undefined:
       case 'help':
       case '-h':

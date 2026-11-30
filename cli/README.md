@@ -23,7 +23,18 @@ opscale review [--json]
 opscale guard                 # PreToolUse hook entry point (reads JSON on stdin)
 opscale graph diff --from=<planDir> --to=<planDir> [--stdout]
 opscale change new <slug> | delta | status | archive
+opscale feedback add "<text>" [--node=ID] [--skill=opscale-ui] | sync [--out=DIR]
+opscale improve collect | report [--json]
 ```
+
+`feedback`/`improve` feed the self-improvement loop. `feedback add` records a
+local signal; `feedback sync` emits a **sanitized** batch (every event reduced to
+an allowlist — ts, project, stage, skill, skillVersion, node, kind, ruleId,
+bullets, text — so **no golden-dataset value can leave the project**). `improve
+collect` groups the signals per skill for the reflector agent; `improve report`
+gives the metrics (gate pass-rate per stage, review findings, feedback count).
+A per-skill `references/playbook.md` holds the learned bullets; the skill linter
+rejects a bullet that references an identifier present in `evals/` (overfitting).
 
 `change` is the iteration lifecycle (and the MVP is just its first change). `new`
 opens a working copy of the Plan under `.opscale/changes/<slug>/plan/` and sets
