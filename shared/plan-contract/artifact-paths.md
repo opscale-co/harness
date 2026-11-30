@@ -69,6 +69,20 @@ docs/plan/
 
 There is no `logs/` folder: every file above is canonical, exportable, and safe to consume downstream.
 
+## CLI-generated artifacts (the `opscale` harness)
+
+On top of the per-skill sources + projections above, the `opscale` CLI produces these — deterministic, never hand-edited (the enforcement guard denies writes to them):
+
+| Artifact | Produced by | What it is |
+|---|---|---|
+| `docs/plan/graph.resolved.json` | `opscale graph resolve` | flat nodes + typed-edges projection of `graph.json`, content inlined; adds entity / business-rule / scenario (and, after Generate, file) nodes |
+| `docs/plan/context/<stage>.meta.json` | each interactive Plan skill | the "why": `decisions` / `assumptions` / `open_questions` / `sources` (schema: `shared/plan-contract/schema/meta.schema.json`) |
+| `docs/plan/prepare.template.json` | `opscale dataset scaffold` | the null-valued dataset skeleton a person fills; `prepare.json` is the signed result |
+| `docs/plan/BRIEF.md` | `opscale gate plan` | business-language module summary (no stack terms) |
+| `docs/plan/AGENTS.md` | `opscale gate plan` | entry point for any AI: which file answers which question, the id spine, the business-step → Action map |
+
+State lives outside `docs/plan/`, under `.opscale/`: `state.json` (sealed-by-hash stage ledger + dataset signature + active change), `manifest.json` (every generated file → its graph nodes), `config.yml`, `review.json`, `runs/*.jsonl`, `feedback/*.jsonl`, and `changes/<slug>/` working copies.
+
 ## Constants
 
 | Skill            | Final artifacts (under `docs/plan/`)                            |

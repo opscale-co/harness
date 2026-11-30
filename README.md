@@ -33,21 +33,22 @@ All skills share one vocabulary contract — a hierarchy that ties the business 
 
 ## How It Works
 
-The pipeline has one **setup** step (`init`), three **core harness** phases (`Plan` → `Generate` → `Review`), and a closing **Presentation** phase. Everything up to Presentation produces an **MVP**: a working, tested, releasable module that a human can sit down and demo end-to-end.
+The pipeline runs through an internal CLI (**`opscale`**, in `cli/`) that forces the stages in order and seals each by hash — a stage whose artifacts change invalidates every later one until it is re-gated. It has one **setup** step (`init`), three **core harness** phases — **Plan** (business) → **Generate** (product) → **Review** (technology) — then **Publish**, and from there on **Iterate**. Everything up to Publish produces an **MVP**: a working, tested, releasable module.
 
-Once the MVP is done, **Iterate** is the loop you run from there on — one user story at a time — to polish the MVP into the final product.
+Iterate is the loop from there on — **one computed graph delta at a time** (`opscale change`) — to grow the MVP into the final product. The MVP is itself the first change.
 
 ```
-Plan  →  Generate  →  Review  →  Presentation  →  Iterate
-└──── first MVP of the subdomain ────┘  └ demo ┘   ↺ polish
+Plan  →  Generate  →  Review  →  Publish  →  Iterate
+└──────── first MVP of the subdomain ────────┘   ↺ grow
 
-Plan         (in order): opscale-process → opscale-dbml → opscale-bpmn → opscale-sipoc → opscale-graph → opscale-prepare
-Generate     (in order): opscale-init → opscale-domain → opscale-logic → opscale-ui
-Review:      opscale-release
-Presentation: opscale-showcase
+Plan      (business):   opscale-process → opscale-dbml → opscale-bpmn → opscale-sipoc → opscale-graph → opscale-prepare
+Generate  (product):    opscale-init → opscale-domain → opscale-logic → opscale-ui
+Review    (technology): opscale-review
+Publish:                opscale-release (+ opscale-showcase demo)
+Iterate:                opscale-iterate   (opscale change: delta → mini plan/generate/review → archive)
 ```
 
-The **graph** artifact (`docs/plan/graph.json` + rendered `graph.html`) is the **single source of truth for generation**: the Generate skills read it as the build manifest (the hierarchy of what to build — Actions from its logic operations; entities/enums from `dbml.json`) and consult `dbml.dbml` / `bpmn.bpmn` / `sipoc/` for detail. The first Generate run produces the **MVP** — the first version of the subdomain, opened by `opscale-init` as the spec-kit feature `.specify/specs/001-mvp/`; later changes go through `opscale-iterate` (features `002-…`, `003-…`). Each Generate skill also produces its own tests (Unit in domain, Feature in logic, Browser in ui) and runs the linters — there is no separate test or debug step (their configuration is set up once by `opscale-init`).
+The **graph** artifact (`docs/plan/graph.json` + rendered `graph.html`, plus the flat nodes+edges `graph.resolved.json`) is the **single source of truth for generation**: the Generate skills read it as the build manifest (the hierarchy of what to build — Actions from its logic operations; entities/enums from `dbml.json`) and consult `dbml.dbml` / `bpmn.bpmn` / `sipoc/` for detail. The first Generate run produces the **MVP** — the first `opscale change` (an all-ADDED delta against an empty graph); later changes go through `opscale-iterate` as further changes. Each Generate skill also produces its own tests (Unit in domain, Feature in logic, Browser in ui) and keeps only auto-format + `php -l` — **linters and static analysis moved to Review** (`opscale review`).
 
 No phase starts until the previous one is validated. Each phase is a group of skills that orchestrate specialized subagents.
 
@@ -91,15 +92,19 @@ There is no cap on entities/aggregates/Actions; large modules split into sequent
 
 Package projects enter directly at `opscale-domain` (after a lean `opscale-init`) — the user provides definitions instead of spec artifacts. The same subagents run with the same contracts.
 
-### Review — quality gates before shipping
+### Review — the technical gate (technology)
 
-Skill: `opscale-release`
+Skill: `opscale-review`
 
-Review can be invoked at **any point after Generate has produced the code and its tests** — `opscale-release` refuses to run unless `tests/Unit`, `tests/Feature`, and `tests/Browser` are populated (by domain/logic/ui respectively).
+Review is the only technical-focus phase. `opscale-review` **runs** `opscale review`, which executes the technical gate on the generated code — Duster, Larastan strict-rules, Rector dry-run, `constitution-enforcer` as diagnostic, a dependency audit, and SonarQube when a token is set — and writes `.opscale/review.json`. A check that could not run is reported `not-executed`, **never approved**; each finding attributes back, via the manifest, to the skill that generated the file. (Generate no longer runs the linters — it keeps only auto-format + `php -l`, so a module can pass Generate and still fail Review.)
 
-- **Release** — code-quality gates for deployment: Duster (PHP + JS lint), static analysis with Opscale strict rules, Rector, SonarQube, and the GitHub Actions workflows. (The commit standard / semantic-release config, and the linter/test/debug harness, all come from `opscale-init`.)
+### Publish — ship it
 
-### Presentation — close the MVP
+Skill: `opscale-release` (+ `opscale-showcase` demo)
+
+Publish takes the verified module to a non-local environment. `opscale-release` wires the CI/deploy pipeline — SonarQube, the GitHub Actions workflows, and the `semantic-release` versioning/publish. It runs **after** Review has passed and configures the pipeline; it does not run the technical gate itself.
+
+### Presentation — the demo close (part of Publish)
 
 Skill: `opscale-showcase`
 
@@ -113,9 +118,9 @@ Presentation closes the MVP. Review has already confirmed the code is correct, t
 
 Skill: `opscale-iterate`
 
-Once the MVP is closed, the work changes shape: instead of building the module from a spec, you grow it one user story at a time. `opscale-iterate` is the loop that turns each story into a focused change without rerunning the whole pipeline.
+Once the MVP is closed, you grow it **one computed graph delta at a time**. `opscale-iterate` opens an `opscale change`, re-runs only the affected Plan skills in a working copy, computes the delta (the plan of the iteration), regenerates only the impacted nodes, verifies + reviews, and archives as **one Conventional Commits commit**.
 
-Single command that takes a **user story** (`As X / I want Y / So that Z` + Given/When/Then), drives spec-kit through specify/clarify/plan/tasks/analyze, surgically invokes only the Opscale skills the diff requires, runs the quality gates, and closes with **one Conventional Commits commit** compatible with semantic-release.
+The iteration's plan is not written but **computed**: `opscale change delta` diffs the working copy's resolved graph against the current one, grouping every ADDED/MODIFIED/REMOVED node by ontology kind. The person updates and signs the impacted scenarios (the dataset is never generated). An empty delta is allowed for fix/perf/refactor.
 
 Strict gate: refuses to run unless the **MVP pipeline is complete** (Plan + Generate + Review + Presentation done) AND **zero pending tasks** in `tasks.md`. Iterate polishes a finished MVP; it does not finish a half-built one.
 
@@ -186,11 +191,11 @@ When a consumer installs the package, instead of reading the README they invoke 
 ## Architecture
 
 ```
-skills/        → 14 skills (orchestrators — own workflow and user dialogue)
+skills/        → 16 skills (orchestrators — own workflow and user dialogue)
   └─ opscale-{domain,ui,logic}/
        scripts/   → deterministic Node.js generators (.mjs)
        templates/ → mustache-lite PHP templates (.php.tmpl)
-agents/        → 39 agents (execution units — own parallelizable work)
+agents/        → 41 agents (execution units — own parallelizable work)
 ```
 
 Skills manage the sequence, interact with the user, and spawn agents. Agents do the actual work — generating files, running validators, checking gates — in parallel where possible. Agents receive normalized input from the skill and generate code independently.
@@ -260,10 +265,12 @@ There are no phase logs: every `docs/plan/` file is canonical and evolves with e
 | `opscale-domain` | init + process + dbml + bpmn + graph | Generate #2 (strict) — also authors Unit tests |
 | `opscale-logic` | init + Plan + sipoc + domain | Generate #3 (strict) — also authors Feature tests |
 | `opscale-ui` | init + Plan-data + domain + logic | Generate #4 (strict, last) — registers Actions, authors Browser tests |
-| `opscale-release` | init + Generate produced tests/Unit + tests/Feature + tests/Browser | Review (after Generate) |
-| `opscale-showcase` | init + domain + logic + ui (+ Dusk infra from init) | Presentation (strict, after Review) |
-| `opscale-iterate` | init + Plan + Generate + **0 pending tasks** + clean git | After full pipeline |
+| `opscale-review` | init + Generate produced tests/Unit + tests/Feature + tests/Browser | Review (after Generate) — runs the technical gate |
+| `opscale-release` | init + Review passed | Publish (after Review) — wires CI/deploy |
+| `opscale-showcase` | init + domain + logic + ui (+ Dusk infra from init) | Presentation / demo close (part of Publish) |
+| `opscale-iterate` | init + MVP archived + clean tree + zero drift | Iterate (`opscale change`: computed graph delta) |
 | `opscale-ai` | init + at least one shipped package | Independent |
+| `opscale-improve` | collected signals (runs/*.jsonl + feedback) | Independent — scheduled self-improvement loop |
 
 ### MCP Servers
 
@@ -291,7 +298,8 @@ Agents use three MCP servers configured by `opscale-init`:
 | 8 | Generate | `opscale-domain` | Spec-kit plan + tasks (one per entity bundle), then models/migrations/enums/VOs/repos + factories, **plus their Unit tests**, then runs linters. No entity cap | Per module | Yes | Yes | -- |
 | 9 | Generate | `opscale-logic` | Spec-kit plan + tasks (one per Action), then Opscale Actions (reads `docs/plan/sipoc/*.md` for `parameters()`/`handle()`), **plus their Feature tests** (positive/negative/false-positive/false-negative), then runs linters | Per module | Yes | Yes | -- |
 | 10 | Generate | `opscale-ui` | Spec-kit plan + tasks (**one Resource per DBML entity**, relations as tabs), registers each Action with `canSee`, **plus the Browser/flow tests** (one per subprocess), then runs linters | Per module | Yes | Yes | -- |
-| 11 | Review | `opscale-release` | Code quality for deployment: Duster (PHP+JS), static analysis (strict rules), Rector, SonarQube, GitHub Actions. Refuses without `tests/Unit` + `tests/Feature` + `tests/Browser` | deploy-app | publish-package | publish-package | publish-package |
+| 11 | Review | `opscale-review` | **Runs** the technical gate on the generated code via `opscale review`: Duster, Larastan strict-rules, Rector dry-run, constitution-enforcer (diagnostic), dependency audit, SonarQube. Writes `.opscale/review.json`; a check that could not run is never approved | Yes | Yes | Yes | Yes |
+| 12 | Publish | `opscale-release` | Wires the CI/deploy pipeline (SonarQube, GitHub Actions, semantic-release) **after** Review passed. Refuses without `tests/Unit` + `tests/Feature` + `tests/Browser` | deploy-app | publish-package | publish-package | publish-package |
 
 #### Presentation
 
@@ -305,7 +313,7 @@ Runs after Review has signed off on quality (see the lifecycle diagram above) an
 
 | Skill | Purpose | app | module | package | library |
 |-------|---------|:---:|:------:|:-------:|:-------:|
-| `opscale-iterate` | User-story → spec-kit plan/tasks → surgical re-run of affected skills → quality gates → one Conventional Commits commit. Archives every iteration as `docs/iterations/YYYY-MM-DD-<slug>.md`. Refuses on incomplete modules or pending tasks | Per module | Yes | Yes | -- |
+| `opscale-iterate` | `opscale change` → computed graph delta → surgical re-generate of the impacted nodes → verify + review → one Conventional Commits commit. Refuses unless the MVP is archived, the tree is clean, and drift is zero | Per module | Yes | Yes | -- |
 
 #### Independent
 
@@ -478,7 +486,9 @@ Each skill is invoked as a Claude Code slash command inside the target project d
 /opscale-ui            # plan + tasks per entity (one Resource each), register Actions + Browser tests
 /opscale-release       # code quality (Duster/Rector/SonarQube) + CI/CD
 /opscale-showcase      # Presentation: seed + process-driven menu + non-headless Dusk demo (3s pauses)
-/opscale-iterate       # add the next feature via user story → spec-kit → one commit
+/opscale-review        # Review: run the technical gate (opscale review → .opscale/review.json)
+/opscale-iterate       # add the next change as a computed graph delta (opscale change) → one commit
+/opscale-improve       # scheduled: update the skill playbooks from real-use signals → improve/<date> PR
 /opscale-ai            # generate installer skill for consumers
 ```
 
