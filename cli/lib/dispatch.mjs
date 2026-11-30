@@ -15,6 +15,7 @@ import { scaffoldTemplate, checkDataset, signDataset } from './dataset.mjs';
 import { gatePlanFailures, renderBrief, renderAgents } from './plan.mjs';
 import { loadManifest } from './manifest.mjs';
 import { driftCheck } from './drift.mjs';
+import { runReview, writeReview } from './review.mjs';
 import { spawnSync } from 'node:child_process';
 
 const DEFAULT_PROTECTED = [
@@ -378,6 +379,31 @@ function cmdVerify(args) {
   return 0;
 }
 
+function cmdReview(args) {
+  const { flags } = parseFlags(args);
+  const root = resolveProjectRoot(rootFrom(flags));
+  if (!requireInit(root)) return 1;
+  const p = paths(root);
+  const report = runReview(root, loadConfig(p));
+  writeReview(p, report);
+  logRun(p, { event: 'review', ...report.summary });
+  if (flags.json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    for (const c of report.checks) {
+      const mark = c.status === 'pass' ? '✓' : c.status === 'fail' ? '✗' : '–';
+      console.log(`  ${mark} ${c.id.padEnd(16)} ${c.status}${c.reason ? ` (${c.reason})` : ''}`);
+    }
+    const { pass, fail, notExecuted } = report.summary;
+    console.log(`review: ${pass} passed, ${fail} failed, ${notExecuted} not executed → .opscale/review.json`);
+  }
+  // Review never approves what it did not run: fail ⇒ 1, any not-executed ⇒ 2.
+  if (report.summary.fail) return 1;
+  if (report.summary.notExecuted) return 2;
+  console.log('✓ review passed — every check ran and passed');
+  return 0;
+}
+
 function printHelp() {
   console.log(`opscale — Opscale harness stage controller
 
@@ -391,6 +417,7 @@ Usage:
   opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
   opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
   opscale drift
+  opscale review [--json]
 
 A stage opens with \`begin\` (refused if an earlier stage is not sealed), and
 seals with \`gate\` (runs the stage's deterministic validator, then hashes its
@@ -411,6 +438,7 @@ export async function main(argv) {
       case 'dataset': return cmdDataset(rest);
       case 'drift': return cmdDrift(rest);
       case 'verify': return cmdVerify(rest);
+      case 'review': return cmdReview(rest);
       case undefined:
       case 'help':
       case '-h':

@@ -19,7 +19,17 @@ opscale dataset scaffold|check|sign [--dir=docs/plan] [--unattended]
 opscale gate plan
 opscale verify --layer=domain|logic|ui [--scenario=SP-XX]
 opscale drift
+opscale review [--json]
 ```
+
+`review` is the Review phase: it **runs** the configured technical checks
+(`reviewChecks` in `config.yml` — e.g. Duster, Larastan strict-rules, Rector
+dry-run, a dependency audit, Sonar when `SONAR_TOKEN` is set) and writes
+`.opscale/review.json`. A check with no command, an unmet `requires` env var, or
+a missing tool is reported **`not-executed`, never `pass`** — Review never
+approves what it did not verify. Exit: any failure ⇒ 1, any not-executed ⇒ 2,
+all passed ⇒ 0. Findings attribute back to the skill that wrote the file via the
+manifest (`attributePath`).
 
 `verify` runs the configured per-layer flow-test command (`stackCommands.<layer>`
 in `config.yml`) and gates on its exit code — it is the gate of each Generate
